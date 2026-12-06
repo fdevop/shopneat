@@ -1,4 +1,29 @@
 {
   "version": 1,
-  "suggestions": []
+  "suggestions": [
+    {
+      "nom": "Hervé Cuisine",
+      "reseau": "instagram",
+      "lien": "https://www.instagram.com/hervecuisine/?hl=fr",
+      "titre": "HERVÉ CUISINE · Recettes faciles & de saison",
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQfS0aUfsQDIuwZwFrzb-cbAeCA43rlmzTjvD3aiJlN8KCk2L80lLmKZywc&s=10",
+      "affichee": true
+    },
+    {
+      "nom": "Chef Clément",
+      "reseau": "youtube",
+      "lien": "https://www.youtube.com/@chefclement",
+      "titre": "Chef Clément - cuisine de familiale",
+      "image": "https://www.cooking-classes-in-provence.com/wp-content/uploads/2026/03/chefclement-2026.jpg",
+      "affichee": true
+    },
+    {
+      "nom": "not_so_superflu",
+      "reseau": "tiktok",
+      "lien": "https://www.tiktok.com/@not_so_superflu?utm_campaign=&utm_source=unknown&refer=player_v1&referrer_url=https%3A%2F%2Fwww.tiktok.com%2Fplayer%2Fv1%2F7175510463625710853%3Flang%3Dfr-FR%26referrer%3Dhttps%253A%252F%252Fblogfr.influence4you.com%252Ftop-influenceurs-cuisine%252F%26embed_from%3Dembed_video%26autoplay%3D1%26muted%3D1%26music_info%3D1%26description%3D1%26ab_version%3Dv1&referer_video_id=7175510463625710853",
+      "titre": "not_so_superflu • cuisine du quotidien",
+      "image": "https://p16-common-sign.tiktokcdn-eu.com/tos-no1a-avt-0068c001-no/73a30e173aa137b625f705a8a75c6725~tplv-tiktokx-cropcenter:1080:1080.jpeg?dr=10399&refresh_token=09cecffe&x-expires=1796706000&x-signature=WcTTS%2B0a9vBEmwqFvRrP0LpkuXg%3D&t=4d5b0474&ps=13740610&shp=a5d48078&shcp=81f88b70&idc=useast2b",
+      "affichee": true
+    }
+  ]
 }
