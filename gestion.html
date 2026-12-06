@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ShopNeat · Gestion des suggestions</title>
+<style>
+  :root {
+    --fond: #F7F4FB; --carte: #FFFFFF; --encre: #1E1632; --texte2: #6B6480; --filet: #E6E0F0;
+    --accent: #6B4FD8; --lavande: #E4DCFF; --danger: #C8364A; --ok: #2E7D5B;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fond: #15111F; --carte: #211B30; --encre: #F2EEFA; --texte2: #A79FBC; --filet: #342C46; --accent: #A894FF; --lavande: #3A3060; --danger: #FF7A8C; --ok: #6FD3A3; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--encre); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; display: grid; gap: 22px; }
+  header { display: grid; gap: 8px; }
+  h1 { font-size: 30px; line-height: 1.1; margin: 0; letter-spacing: -0.5px; }
+  h1 span { color: var(--accent); }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  p { margin: 0; }
+  .sous { color: var(--texte2); }
+  .carte { background: var(--carte); border-radius: 20px; padding: 18px; box-shadow: 0 0 0 1px var(--filet); }
+  .ligne { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+  input[type=text], input[type=url], input[type=password], select {
+    font: inherit; font-weight: 400; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--filet);
+    background: var(--fond); color: var(--encre); width: 100%;
+  }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grille .large { grid-column: 1 / -1; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 10px 16px; cursor: pointer; background: var(--lavande); color: var(--encre); }
+  button.principal { background: var(--accent); color: #fff; }
+  button.danger { background: transparent; color: var(--danger); padding: 6px 10px; }
+  button.petit { padding: 6px 10px; font-size: 14px; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  li.entree { display: grid; grid-template-columns: auto 64px 1fr auto; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; box-shadow: 0 0 0 1px var(--filet); }
+  li.entree.cachee { opacity: 0.55; }
+  .vignette { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: var(--lavande); display: block; }
+  .textes { min-width: 0; display: grid; gap: 2px; }
+  .titre { font-weight: 700; overflow-wrap: anywhere; }
+  .detail { color: var(--texte2); font-size: 14px; overflow-wrap: anywhere; }
+  .detail a { color: inherit; }
+  .actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .coche { width: 22px; height: 22px; accent-color: var(--accent); }
+  .etat { font-size: 14px; min-height: 20px; }
+  .etat.erreur { color: var(--danger); }
+  .etat.ok { color: var(--ok); }
+  .vide { color: var(--texte2); text-align: center; padding: 18px 0; }
+  details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  details ol { list-style: decimal; padding-left: 20px; display: block; color: var(--texte2); font-size: 14px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) {
+    .grille { grid-template-columns: 1fr; }
+    li.entree { grid-template-columns: auto 48px 1fr; }
+    .vignette { width: 48px; height: 48px; }
+    .actions { grid-column: 1 / -1; justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Suggestions <span>ShopNeat</span></h1>
+    <p class="sous">Les créateurs et les recettes que l'app montre en tête de « Trouver l'inspiration… ». Seules les entrées cochées y paraissent.</p>
+  </header>
+
+  <!-- Le jeton : collé une fois, gardé dans ce navigateur seulement. -->
+  <section class="carte" id="blocJeton">
+    <h2>Jeton GitHub</h2>
+    <div id="sansJeton" class="grille">
+      <p class="sous large">La page enregistre la liste dans le dépôt <code>fdevop/shopneat</code>. Il lui faut un jeton personnel limité à ce dépôt. Il reste dans ce navigateur et n'est jamais publié.</p>
+      <label class="large">Jeton
+        <input type="password" id="jeton" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+      </label>
+      <div class="ligne large">
+        <button class="principal" id="garderJeton">Utiliser ce jeton</button>
+      </div>
+      <details class="large">
+        <summary>Créer le jeton</summary>
+        <ol>
+          <li>Ouvrir <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> (jeton « fine-grained »).</li>
+          <li>Repository access : <strong>Only select repositories</strong>, puis <code>fdevop/shopneat</code>.</li>
+          <li>Permissions du dépôt : <strong>Contents : Read and write</strong>. Rien d'autre.</li>
+          <li>Choisir une date d'expiration, générer, copier le jeton et le coller ici.</li>
+        </ol>
+      </details>
+    </div>
+    <div id="avecJeton" class="ligne" hidden>
+      <p class="sous" style="flex:1">Un jeton est gardé dans ce navigateur.</p>
+      <button id="oublierJeton">Oublier le jeton</button>
+    </div>
+  </section>
+
+  <section class="carte" id="blocListe" hidden>
+    <div class="ligne" style="justify-content:space-between; margin-bottom:10px">
+      <h2 style="margin:0">La liste</h2>
+      <div class="ligne">
+        <button id="recharger" class="petit">Recharger</button>
+        <button id="publier" class="principal" disabled>Publier</button>
+      </div>
+    </div>
+    <p class="etat" id="etat" role="status"></p>
+    <ol id="liste"></ol>
+  </section>
+
+  <section class="carte" id="blocFormulaire" hidden>
+    <h2 id="titreFormulaire">Ajouter une entrée</h2>
+    <form id="formulaire" class="grille" novalidate>
+      <label class="large">Lien (chaîne, vidéo, article ou post)
+        <input type="url" id="champLien" required placeholder="https://…">
+      </label>
+      <label>Nom du créateur
+        <input type="text" id="champNom" required>
+      </label>
+      <label>Réseau
+        <select id="champReseau">
+          <option value="youtube">YouTube</option>
+          <option value="blog">Blog ou site</option>
+          <option value="instagram">Instagram</option>
+          <option value="tiktok">TikTok</option>
+        </select>
+      </label>
+      <label class="large">Titre de la carte
+        <input type="text" id="champTitre" required placeholder="Ce qu'on lit sur la carte">
+      </label>
+      <label class="large">Photo (adresse d'une image, facultative)
+        <input type="url" id="champImage" placeholder="https://…">
+      </label>
+      <label class="ligne large" style="font-weight:400">
+        <input type="checkbox" id="champAffichee" class="coche" checked> Paraît dans l'app
+      </label>
+      <p class="etat erreur large" id="erreurFormulaire"></p>
+      <div class="ligne large">
+        <button type="submit" class="principal" id="valider">Ajouter</button>
+        <button type="button" id="annuler" hidden>Annuler</button>
+      </div>
+    </form>
+  </section>
+
+  <p class="sous" style="font-size:14px">Après « Publier », GitHub Pages met environ une minute à servir le nouveau fichier ; l'app le relit à l'ouverture de l'accueil, au plus toutes les 30 minutes.</p>
+</main>
+
+<script>
+'use strict';
+/*
+ * La page de gestion des « Suggestions ShopNeat » (décision du 05/12/2026).
+ * Elle lit et écrit `suggestions.json` dans le dépôt par l'API GitHub, avec un
+ * jeton personnel gardé dans ce navigateur (localStorage), jamais dans le dépôt.
+ * Le format est celui que l'app valide (`src/accueil/site.ts`) :
+ *   { version: 1, suggestions: [{ nom, reseau, lien, titre, image, affichee }] }
+ */
+const DÉPÔT = 'fdevop/shopneat';
+const BRANCHE = 'main';
+const FICHIER = 'suggestions.json';
+const CLÉ_JETON = 'shopneat.jeton';
+const API = `https://api.github.com/repos/${DÉPÔT}/contents/${FICHIER}`;
+const RÉSEAUX = { youtube: 'YouTube', blog: 'Blog', instagram: 'Instagram', tiktok: 'TikTok' };
+
+const $ = (id) => document.getElementById(id);
+let entrées = [];
+let sha = null;
+let modifiée = false;
+let enÉdition = null;
+
+// ——— Le jeton ———
+
+function jeton() { return localStorage.getItem(CLÉ_JETON); }
+
+function montrerJeton() {
+  const présent = jeton() !== null;
+  $('sansJeton').hidden = présent;
+  $('avecJeton').hidden = !présent;
+  $('blocListe').hidden = !présent;
+  $('blocFormulaire').hidden = !présent;
+}
+
+$('garderJeton').addEventListener('click', () => {
+  const valeur = $('jeton').value.trim();
+  if (valeur === '') return;
+  localStorage.setItem(CLÉ_JETON, valeur);
+  $('jeton').value = '';
+  montrerJeton();
+  void charger();
+});
+
+$('oublierJeton').addEventListener('click', () => {
+  if (modifiée && !confirm('Des changements ne sont pas publiés. Oublier le jeton quand même ?')) return;
+  localStorage.removeItem(CLÉ_JETON);
+  entrées = []; sha = null; marquer(false);
+  montrerJeton();
+});
+
+// ——— L'API GitHub ———
+
+function entêtes() {
+  return { Authorization: `Bearer ${jeton()}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+}
+
+function versBase64(texte) {
+  const octets = new TextEncoder().encode(texte);
+  let binaire = '';
+  for (const o of octets) binaire += String.fromCharCode(o);
+  return btoa(binaire);
+}
+
+function depuisBase64(b64) {
+  const binaire = atob(b64.replace(/\s/g, ''));
+  return new TextDecoder().decode(Uint8Array.from(binaire, (c) => c.charCodeAt(0)));
+}
+
+function messageDErreur(statut) {
+  if (statut === 401) return 'Jeton refusé : il a peut-être expiré. Oubliez-le et collez-en un nouveau.';
+  if (statut === 403) return 'Le jeton n’a pas le droit d’écrire dans le dépôt (Contents : Read and write).';
+  if (statut === 404) return 'Dépôt introuvable avec ce jeton : vérifiez qu’il donne accès à fdevop/shopneat.';
+  if (statut === 409) return 'Le fichier a changé ailleurs entre-temps. Rechargez, puis refaites vos changements.';
+  return `GitHub a répondu ${statut}.`;
+}
+
+async function charger() {
+  if (modifiée && !confirm('Des changements ne sont pas publiés. Recharger quand même ?')) return;
+  dire('Lecture du fichier…');
+  try {
+    const réponse = await fetch(`${API}?ref=${BRANCHE}`, { headers: entêtes(), cache: 'no-store' });
+    if (réponse.status === 404) {
+      // Le dépôt répond mais le fichier n'existe pas encore : on part d'une liste vide.
+      const dépôt = await fetch(`https://api.github.com/repos/${DÉPÔT}`, { headers: entêtes() });
+      if (!dépôt.ok) throw new Error(messageDErreur(dépôt.status));
+      entrées = []; sha = null; marquer(false); afficher();
+      dire('Pas encore de fichier : la première publication le créera.', 'ok');
+      return;
+    }
+    if (!réponse.ok) throw new Error(messageDErreur(réponse.status));
+    const corps = await réponse.json();
+    const fichier = JSON.parse(depuisBase64(corps.content));
+    entrées = Array.isArray(fichier.suggestions) ? fichier.suggestions.filter(estValide) : [];
+    sha = corps.sha;
+    marquer(false);
+    afficher();
+    dire(`${entrées.length} entrée${entrées.length > 1 ? 's' : ''}, à jour.`, 'ok');
+  } catch (e) {
+    dire(e instanceof Error ? e.message : 'Lecture impossible.', 'erreur');
+  }
+}
+
+async function publier() {
+  $('publier').disabled = true;
+  dire('Publication…');
+  const texte = JSON.stringify({ version: 1, suggestions: entrées }, null, 2) + '\n';
+  const corps = { message: 'Suggestions : mise à jour depuis la page de gestion', content: versBase64(texte), branch: BRANCHE };
+  if (sha !== null) corps.sha = sha;
+  try {
+    const réponse = await fetch(API, { method: 'PUT', headers: { ...entêtes(), 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+    if (!réponse.ok) throw new Error(messageDErreur(réponse.status));
+    sha = (await réponse.json()).content.sha;
+    marquer(false);
+    dire('Publié. Le site sert la nouvelle liste d’ici une minute environ.', 'ok');
+  } catch (e) {
+    $('publier').disabled = false;
+    dire(e instanceof Error ? e.message : 'Publication impossible.', 'erreur');
+  }
+}
+
+$('recharger').addEventListener('click', () => void charger());
+$('publier').addEventListener('click', () => void publier());
+
+// ——— La liste ———
+
+function adresseWeb(texte) {
+  try {
+    const u = new URL(texte);
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch { return false; }
+}
+
+function estValide(e) {
+  return e !== null && typeof e === 'object' && typeof e.nom === 'string' && e.nom.trim() !== ''
+    && Object.hasOwn(RÉSEAUX, e.reseau) && typeof e.lien === 'string' && adresseWeb(e.lien)
+    && typeof e.titre === 'string' && e.titre.trim() !== '' && typeof e.affichee === 'boolean'
+    && (e.image === null || (typeof e.image === 'string' && adresseWeb(e.image)));
+}
+
+function marquer(valeur) {
+  modifiée = valeur;
+  $('publier').disabled = !valeur;
+  if (valeur) dire('Changements à publier.');
+}
+
+function dire(texte, genre) {
+  const p = $('etat');
+  p.textContent = texte;
+  p.className = `etat${genre ? ' ' + genre : ''}`;
+}
+
+function bouton(texte, titre, action, classe = 'petit') {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = classe;
+  b.textContent = texte;
+  b.title = titre;
+  b.setAttribute('aria-label', titre);
+  b.addEventListener('click', action);
+  return b;
+}
+
+function afficher() {
+  const liste = $('liste');
+  liste.replaceChildren();
+  if (entrées.length === 0) {
+    const vide = document.createElement('li');
+    vide.className = 'vide';
+    vide.textContent = 'Aucune entrée. Ajoutez-en une ci-dessous.';
+    liste.append(vide);
+    return;
+  }
+  entrées.forEach((e, rang) => {
+    const li = document.createElement('li');
+    li.className = `entree${e.affichee ? '' : ' cachee'}`;
+
+    const coche = document.createElement('input');
+    coche.type = 'checkbox';
+    coche.className = 'coche';
+    coche.checked = e.affichee;
+    coche.setAttribute('aria-label', `Paraît dans l'app : ${e.titre}`);
+    coche.addEventListener('change', () => { e.affichee = coche.checked; marquer(true); afficher(); });
+
+    let vignette;
+    if (e.image) {
+      vignette = document.createElement('img');
+      vignette.src = e.image;
+      vignette.alt = '';
+      vignette.loading = 'lazy';
+      vignette.referrerPolicy = 'no-referrer';
+    } else {
+      vignette = document.createElement('div');
+    }
+    vignette.className = 'vignette';
+
+    const textes = document.createElement('div');
+    textes.className = 'textes';
+    const titre = document.createElement('span');
+    titre.className = 'titre';
+    titre.textContent = e.titre;
+    const détail = document.createElement('span');
+    détail.className = 'detail';
+    const lien = document.createElement('a');
+    lien.href = e.lien;
+    lien.target = '_blank';
+    lien.rel = 'noopener noreferrer';
+    lien.textContent = new URL(e.lien).hostname.replace(/^www\./, '');
+    détail.append(`${RÉSEAUX[e.reseau]} · ${e.nom} · `, lien);
+    textes.append(titre, détail);
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const monter = bouton('↑', 'Monter', () => déplacer(rang, -1));
+    monter.disabled = rang === 0;
+    const descendre = bouton('↓', 'Descendre', () => déplacer(rang, 1));
+    descendre.disabled = rang === entrées.length - 1;
+    actions.append(monter, descendre, bouton('Modifier', `Modifier ${e.titre}`, () => modifier(rang)), bouton('Retirer', `Retirer ${e.titre}`, () => retirer(rang), 'petit danger'));
+
+    li.append(coche, vignette, textes, actions);
+    liste.append(li);
+  });
+}
+
+function déplacer(rang, sens) {
+  const vers = rang + sens;
+  if (vers < 0 || vers >= entrées.length) return;
+  [entrées[rang], entrées[vers]] = [entrées[vers], entrées[rang]];
+  marquer(true);
+  afficher();
+}
+
+function retirer(rang) {
+  if (!confirm(`Retirer « ${entrées[rang].titre} » ?`)) return;
+  entrées.splice(rang, 1);
+  if (enÉdition !== null) finirLÉdition();
+  marquer(true);
+  afficher();
+}
+
+// ——— Le formulaire ———
+
+function réseauDuLien(texte) {
+  try {
+    const hôte = new URL(texte).hostname.replace(/^www\.|^m\./, '');
+    if (hôte === 'youtube.com' || hôte === 'youtu.be') return 'youtube';
+    if (hôte === 'instagram.com') return 'instagram';
+    if (hôte === 'tiktok.com') return 'tiktok';
+    return 'blog';
+  } catch { return null; }
+}
+
+$('champLien').addEventListener('input', () => {
+  const réseau = réseauDuLien($('champLien').value.trim());
+  if (réseau !== null && enÉdition === null) $('champReseau').value = réseau;
+});
+
+function modifier(rang) {
+  const e = entrées[rang];
+  enÉdition = rang;
+  $('champLien').value = e.lien;
+  $('champNom').value = e.nom;
+  $('champReseau').value = e.reseau;
+  $('champTitre').value = e.titre;
+  $('champImage').value = e.image ?? '';
+  $('champAffichee').checked = e.affichee;
+  $('titreFormulaire').textContent = 'Modifier une entrée';
+  $('valider').textContent = 'Enregistrer';
+  $('annuler').hidden = false;
+  $('erreurFormulaire').textContent = '';
+  $('blocFormulaire').scrollIntoView({ behavior: 'smooth' });
+}
+
+function finirLÉdition() {
+  enÉdition = null;
+  $('formulaire').reset();
+  $('titreFormulaire').textContent = 'Ajouter une entrée';
+  $('valider').textContent = 'Ajouter';
+  $('annuler').hidden = true;
+  $('erreurFormulaire').textContent = '';
+}
+
+$('annuler').addEventListener('click', finirLÉdition);
+
+$('formulaire').addEventListener('submit', (évènement) => {
+  évènement.preventDefault();
+  const image = $('champImage').value.trim();
+  const e = {
+    nom: $('champNom').value.trim(),
+    reseau: $('champReseau').value,
+    lien: $('champLien').value.trim(),
+    titre: $('champTitre').value.trim(),
+    image: image === '' ? null : image,
+    affichee: $('champAffichee').checked,
+  };
+  const erreur = !adresseWeb(e.lien) ? 'Le lien doit être une adresse web (https://…).'
+    : e.nom === '' ? 'Il manque le nom du créateur.'
+    : e.titre === '' ? 'Il manque le titre de la carte.'
+    : e.image !== null && !adresseWeb(e.image) ? 'La photo doit être une adresse web, ou rester vide.'
+    : entrées.some((autre, rang) => autre.lien === e.lien && rang !== enÉdition) ? 'Ce lien est déjà dans la liste.'
+    : null;
+  if (erreur !== null) { $('erreurFormulaire').textContent = erreur; return; }
+  if (enÉdition === null) entrées.push(e); else entrées[enÉdition] = e;
+  finirLÉdition();
+  marquer(true);
+  afficher();
+});
+
+window.addEventListener('beforeunload', (évènement) => { if (modifiée) évènement.preventDefault(); });
+
+montrerJeton();
+if (jeton() !== null) void charger();
+</script>
+</body>
+</html>
