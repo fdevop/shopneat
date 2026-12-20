@@ -1,0 +1,376 @@
+{
+  "version": 1,
+  "recettes": [
+    {
+      "id": "porridge-pomme-cannelle",
+      "titre": "Porridge pomme-cannelle",
+      "categorie": "petit-dej",
+      "portions": 2,
+      "preparation": 5,
+      "cuisson": 8,
+      "arrivee": "2026-10-01",
+      "ingredients": [
+        "80 g de flocons d’avoine",
+        "40 cl de lait",
+        "1 pomme",
+        "1 c. à café de cannelle",
+        "1 c. à soupe de miel",
+        "1 pincée de sel"
+      ],
+      "etapes": [
+        "Coupez la pomme en petits dés, sans l’éplucher.",
+        "Versez le lait, les flocons, la cannelle et le sel dans une casserole. Portez à frémissement.",
+        "Ajoutez la pomme et laissez cuire 5 minutes à feu doux en remuant, jusqu’à ce que le porridge épaississe.",
+        "Servez dans deux bols et arrosez de miel."
+      ],
+      "photo": {
+        "fichier": "photos/porridge-pomme-cannelle.jpg",
+        "auteur": "Benreis",
+        "licence": "CC BY 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Dublin_Porridge.JPG"
+      },
+      "affichee": true
+    },
+    {
+      "id": "pain-perdu",
+      "titre": "Pain perdu",
+      "categorie": "petit-dej",
+      "portions": 4,
+      "preparation": 10,
+      "cuisson": 10,
+      "arrivee": "2026-09-24",
+      "ingredients": [
+        "8 tranches de pain rassis",
+        "3 œufs",
+        "25 cl de lait",
+        "40 g de sucre",
+        "1 sachet de sucre vanillé",
+        "30 g de beurre"
+      ],
+      "etapes": [
+        "Battez les œufs avec le lait, le sucre et le sucre vanillé dans un plat creux.",
+        "Trempez chaque tranche de pain dans ce mélange, quelques secondes de chaque côté.",
+        "Faites fondre un peu de beurre dans une poêle et dorez les tranches 2 minutes de chaque côté.",
+        "Servez tiède, nature ou avec des fruits."
+      ],
+      "photo": {
+        "fichier": "photos/pain-perdu.jpg",
+        "auteur": "Ralph Daily from Birmingham, United States",
+        "licence": "CC BY 2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:French_Toast_(16251867289).jpg"
+      },
+      "affichee": true
+    },
+    {
+      "id": "soupe-potiron",
+      "titre": "Soupe de potiron",
+      "categorie": "entree",
+      "portions": 4,
+      "preparation": 15,
+      "cuisson": 25,
+      "arrivee": "2026-09-30",
+      "ingredients": [
+        "1 kg de potiron",
+        "2 pommes de terre",
+        "1 oignon",
+        "1 cube de bouillon de légumes",
+        "10 cl de crème liquide",
+        "sel",
+        "poivre"
+      ],
+      "etapes": [
+        "Épluchez le potiron et les pommes de terre, puis coupez-les en cubes. Émincez l’oignon.",
+        "Faites revenir l’oignon dans une grande casserole avec un filet d’huile.",
+        "Ajoutez les légumes, 1 litre d’eau et le cube de bouillon. Laissez cuire 25 minutes à couvert.",
+        "Mixez, ajoutez la crème, salez et poivrez."
+      ],
+      "photo": {
+        "fichier": "photos/soupe-potiron.jpg",
+        "auteur": "Cala cala_maffia",
+        "licence": "CC0",
+        "source": "https://commons.wikimedia.org/wiki/File:Autumn_Soup_(Unsplash)_cropped.jpg"
+      },
+      "affichee": true
+    },
+    {
+      "id": "salade-lentilles",
+      "titre": "Salade de lentilles",
+      "categorie": "entree",
+      "portions": 4,
+      "preparation": 15,
+      "cuisson": 20,
+      "arrivee": "2026-09-18",
+      "ingredients": [
+        "250 g de lentilles vertes",
+        "2 carottes",
+        "1 échalote",
+        "1 bouquet de persil",
+        "3 c. à soupe d’huile d’olive",
+        "1 c. à soupe de vinaigre",
+        "1 c. à café de moutarde",
+        "sel",
+        "poivre"
+      ],
+      "etapes": [
+        "Rincez les lentilles et faites-les cuire 20 minutes dans une grande casserole d’eau froide portée à ébullition, sans saler.",
+        "Pendant ce temps, coupez les carottes en petits dés et émincez l’échalote.",
+        "Préparez la vinaigrette avec la moutarde, le vinaigre et l’huile.",
+        "Égouttez les lentilles, mélangez-les tièdes avec les carottes, l’échalote, le persil haché et la vinaigrette."
+      ],
+      "photo": {
+        "fichier": "photos/salade-lentilles.jpg",
+        "auteur": "Lablascovegmenu from London",
+        "licence": "CC BY 2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Lentil_salad_(7668557930).jpg"
+      },
+      "affichee": true
+    },
+    {
+      "id": "quiche-lorraine",
+      "titre": "Quiche lorraine",
+      "categorie": "plat",
+      "portions": 6,
+      "preparation": 15,
+      "cuisson": 35,
+      "arrivee": "2026-10-02",
+      "ingredients": [
+        "1 pâte brisée",
+        "200 g de lardons",
+        "3 œufs",
+        "20 cl de crème liquide",
+        "20 cl de lait",
+        "1 pincée de muscade",
+        "sel",
+        "poivre"
+      ],
+      "etapes": [
+        "Préchauffez le four à 180 °C. Étalez la pâte dans un moule et piquez le fond à la fourchette.",
+        "Faites dorer les lardons à la poêle, sans matière grasse, puis égouttez-les.",
+        "Battez les œufs avec la crème, le lait et la muscade. Poivrez, salez peu : les lardons le sont déjà.",
+        "Répartissez les lardons sur la pâte, versez l’appareil et enfournez 35 minutes."
+      ],
+      "photo": {
+        "fichier": "photos/quiche-lorraine.jpg",
+        "auteur": "Arnaud 25",
+        "licence": "CC0",
+        "source": "https://commons.wikimedia.org/wiki/File:Quiche_lorraine_04.jpg"
+      },
+      "affichee": true
+    },
+    {
+      "id": "gratin-dauphinois",
+      "titre": "Gratin dauphinois",
+      "categorie": "plat",
+      "portions": 6,
+      "preparation": 20,
+      "cuisson": 60,
+      "arrivee": "2026-09-27",
+      "ingredients": [
+        "1,5 kg de pommes de terre",
+        "50 cl de lait",
+        "30 cl de crème liquide",
+        "2 gousses d’ail",
+        "20 g de beurre",
+        "1 pincée de muscade",
+        "sel",
+        "poivre"
+      ],
+      "etapes": [
+        "Préchauffez le four à 160 °C. Frottez un plat à gratin avec une gousse d’ail coupée, puis beurrez-le.",
+        "Épluchez les pommes de terre et coupez-les en rondelles fines, sans les laver.",
+        "Faites chauffer le lait et la crème avec l’autre gousse d’ail écrasée, la muscade, du sel et du poivre.",
+        "Rangez les pommes de terre dans le plat, couvrez du mélange chaud et enfournez 1 h, jusqu’à ce que le dessus soit doré."
+      ],
+      "photo": {
+        "fichier": "photos/gratin-dauphinois.jpg",
+        "auteur": "Benoit5656",
+        "licence": "Domaine public",
+        "source": "https://commons.wikimedia.org/wiki/File:Gratin-Dauphinois.jpg"
+      },
+      "affichee": true
+    },
+    {
+      "id": "chili-con-carne",
+      "titre": "Chili con carne",
+      "categorie": "plat",
+      "portions": 4,
+      "preparation": 15,
+      "cuisson": 40,
+      "arrivee": "2026-09-21",
+      "ingredients": [
+        "500 g de bœuf haché",
+        "1 boîte de haricots rouges",
+        "400 g de tomates concassées",
+        "1 oignon",
+        "2 gousses d’ail",
+        "1 c. à café de cumin",
+        "1 c. à café de piment en poudre",
+        "2 c. à soupe d’huile d’olive",
+        "sel"
+      ],
+      "etapes": [
+        "Émincez l’oignon et l’ail. Faites-les revenir dans l’huile, dans une cocotte.",
+        "Ajoutez la viande et faites-la dorer en l’émiettant.",
+        "Ajoutez les tomates, le cumin, le piment et un peu de sel. Laissez mijoter 30 minutes à feu doux.",
+        "Ajoutez les haricots égouttés et prolongez la cuisson 10 minutes."
+      ],
+      "photo": {
+        "fichier": "photos/chili-con-carne.jpg",
+        "auteur": "Aerith",
+        "licence": "CC0",
+        "source": "https://commons.wikimedia.org/wiki/File:Chili_con_carne_cuisson.jpg"
+      },
+      "affichee": true
+    },
+    {
+      "id": "ratatouille",
+      "titre": "Ratatouille",
+      "categorie": "plat",
+      "portions": 4,
+      "preparation": 25,
+      "cuisson": 45,
+      "arrivee": "2026-09-15",
+      "ingredients": [
+        "2 courgettes",
+        "1 aubergine",
+        "2 poivrons",
+        "4 tomates",
+        "2 oignons",
+        "2 gousses d’ail",
+        "4 c. à soupe d’huile d’olive",
+        "1 branche de thym",
+        "sel",
+        "poivre"
+      ],
+      "etapes": [
+        "Coupez tous les légumes en cubes de taille égale. Émincez les oignons et l’ail.",
+        "Faites revenir les oignons dans l’huile, dans une grande cocotte.",
+        "Ajoutez les poivrons, puis l’aubergine et les courgettes, en laissant 5 minutes entre chaque.",
+        "Ajoutez les tomates, l’ail et le thym. Salez, poivrez et laissez mijoter 30 minutes à couvert."
+      ],
+      "photo": {
+        "fichier": "photos/ratatouille.jpg",
+        "auteur": "Marcus Guimarães",
+        "licence": "CC BY 2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Ratatouille.jpg"
+      },
+      "affichee": true
+    },
+    {
+      "id": "clafoutis-cerises",
+      "titre": "Clafoutis aux cerises",
+      "categorie": "dessert",
+      "portions": 6,
+      "preparation": 15,
+      "cuisson": 40,
+      "arrivee": "2026-09-28",
+      "ingredients": [
+        "500 g de cerises",
+        "3 œufs",
+        "100 g de farine",
+        "80 g de sucre",
+        "40 cl de lait",
+        "20 g de beurre"
+      ],
+      "etapes": [
+        "Préchauffez le four à 180 °C et beurrez un moule. Lavez et équeutez les cerises, sans les dénoyauter.",
+        "Fouettez les œufs avec le sucre, puis ajoutez la farine et enfin le lait, petit à petit.",
+        "Disposez les cerises dans le moule et versez la pâte par-dessus.",
+        "Enfournez 40 minutes. Servez tiède."
+      ],
+      "photo": {
+        "fichier": "photos/clafoutis-cerises.jpg",
+        "auteur": "Monchr",
+        "licence": "CC BY 2.5",
+        "source": "https://commons.wikimedia.org/wiki/File:Clafouti.jpg"
+      },
+      "affichee": true
+    },
+    {
+      "id": "mousse-chocolat",
+      "titre": "Mousse au chocolat",
+      "categorie": "dessert",
+      "portions": 6,
+      "preparation": 20,
+      "cuisson": null,
+      "arrivee": "2026-09-20",
+      "ingredients": [
+        "200 g de chocolat noir",
+        "6 œufs",
+        "1 pincée de sel"
+      ],
+      "etapes": [
+        "Faites fondre le chocolat au bain-marie, puis laissez-le tiédir.",
+        "Séparez les blancs des jaunes. Incorporez les jaunes au chocolat.",
+        "Montez les blancs en neige ferme avec le sel.",
+        "Incorporez les blancs au chocolat en trois fois, délicatement. Laissez prendre 3 heures au frais."
+      ],
+      "photo": {
+        "fichier": "photos/mousse-chocolat.jpg",
+        "auteur": "Rexipe Rexipe from London, UK",
+        "licence": "CC BY 2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Chocolate_Mousse.jpg"
+      },
+      "affichee": true
+    },
+    {
+      "id": "crepes",
+      "titre": "Crêpes",
+      "categorie": "gouter",
+      "portions": 4,
+      "preparation": 10,
+      "cuisson": 20,
+      "arrivee": "2026-09-26",
+      "ingredients": [
+        "250 g de farine",
+        "4 œufs",
+        "50 cl de lait",
+        "1 pincée de sel",
+        "30 g de beurre"
+      ],
+      "etapes": [
+        "Versez la farine et le sel dans un saladier, creusez un puits et cassez-y les œufs.",
+        "Mélangez en versant le lait petit à petit, pour éviter les grumeaux. Ajoutez le beurre fondu.",
+        "Laissez reposer la pâte 1 h si vous avez le temps.",
+        "Faites cuire les crêpes dans une poêle chaude légèrement beurrée, 1 minute de chaque côté."
+      ],
+      "photo": {
+        "fichier": "photos/crepes.jpg",
+        "auteur": "Mark Mitchell",
+        "licence": "CC BY 2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:01_Lemon_Blueberry_Crepes.jpg"
+      },
+      "affichee": true
+    },
+    {
+      "id": "madeleines",
+      "titre": "Madeleines",
+      "categorie": "gouter",
+      "portions": 6,
+      "preparation": 15,
+      "cuisson": 10,
+      "arrivee": "2026-09-22",
+      "ingredients": [
+        "2 œufs",
+        "100 g de sucre",
+        "100 g de farine",
+        "100 g de beurre",
+        "1 sachet de levure chimique",
+        "1 citron"
+      ],
+      "etapes": [
+        "Faites fondre le beurre et laissez-le tiédir. Râpez le zeste du citron.",
+        "Fouettez les œufs et le sucre jusqu’à ce que le mélange blanchisse.",
+        "Ajoutez la farine, la levure, le zeste puis le beurre fondu. Laissez reposer la pâte 1 h au frais.",
+        "Préchauffez le four à 210 °C. Remplissez les moules aux deux tiers et enfournez 10 minutes."
+      ],
+      "photo": {
+        "fichier": "photos/madeleines.jpg",
+        "auteur": "Tracy Hunter from Kabul, Afghanistan",
+        "licence": "CC BY 2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mini_madeline_cookies.jpg"
+      },
+      "affichee": true
+    }
+  ]
+}

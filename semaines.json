@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "semaines": [
+    {
+      "id": "automne",
+      "titre": "Menu d’automne",
+      "detail": "4 plats de saison",
+      "recettes": [
+        "soupe-potiron",
+        "gratin-dauphinois",
+        "quiche-lorraine",
+        "chili-con-carne"
+      ],
+      "affichee": true
+    },
+    {
+      "id": "legumes",
+      "titre": "Semaine aux légumes",
+      "detail": "Sans viande, de la soupe au dessert",
+      "recettes": [
+        "ratatouille",
+        "salade-lentilles",
+        "soupe-potiron",
+        "clafoutis-cerises"
+      ],
+      "affichee": true
+    },
+    {
+      "id": "petit-budget",
+      "titre": "Petits budgets",
+      "detail": "Lentilles, œufs et pain rassis",
+      "recettes": [
+        "salade-lentilles",
+        "pain-perdu",
+        "crepes",
+        "porridge-pomme-cannelle"
+      ],
+      "affichee": true
+    }
+  ]
+}

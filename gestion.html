@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>ShopNeat · Gestion des suggestions</title>
+<!-- La page ne parle qu'à l'API GitHub : le jeton ne peut pas partir ailleurs par une requête. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: http: blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>ShopNeat</title>
 <style>
   :root {
     --fond: #F7F4FB; --carte: #FFFFFF; --encre: #1E1632; --texte2: #6B6480; --filet: #E6E0F0;
@@ -18,26 +20,40 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--fond); color: var(--encre); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   main { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; display: grid; gap: 22px; }
+  main > *, .atelier > *, .panneau > * { min-width: 0; }
+  .atelier, .panneau { display: grid; gap: 22px; }
+  .etroit { max-width: 460px; width: 100%; margin: 0 auto; }
   header { display: grid; gap: 8px; }
   h1 { font-size: 30px; line-height: 1.1; margin: 0; letter-spacing: -0.5px; }
   h1 span { color: var(--accent); }
   h2 { font-size: 17px; margin: 0 0 10px; }
   p { margin: 0; }
   .sous { color: var(--texte2); }
+  .petitTexte { font-size: 14px; }
   .carte { background: var(--carte); border-radius: 20px; padding: 18px; box-shadow: 0 0 0 1px var(--filet); }
   .ligne { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .entreDeux { justify-content: space-between; }
   label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
-  input[type=text], input[type=url], input[type=password], select {
-    font: inherit; font-weight: 400; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--filet);
-    background: var(--fond); color: var(--encre); width: 100%;
+  label .aide { font-weight: 400; color: var(--texte2); }
+  input:not([type=checkbox]), select, textarea {
+    font: inherit; font-size: 16px; font-weight: 400; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--filet);
+    background: var(--fond); color: var(--encre); width: 100%; min-width: 0;
   }
+  textarea { resize: vertical; line-height: 1.5; }
+  .masque { -webkit-text-security: disc; }
   .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .grille .large { grid-column: 1 / -1; }
+  .trois { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: end; }
   button { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 10px 16px; cursor: pointer; background: var(--lavande); color: var(--encre); }
   button.principal { background: var(--accent); color: #fff; }
   button.danger { background: transparent; color: var(--danger); padding: 6px 10px; }
+  button.discret { background: transparent; color: var(--texte2); padding: 6px 10px; font-weight: 400; font-size: 14px; text-decoration: underline; }
   button.petit { padding: 6px 10px; font-size: 14px; }
   button:disabled { opacity: 0.45; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .onglets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px; background: var(--carte); box-shadow: 0 0 0 1px var(--filet); }
+  .onglets button { background: transparent; color: var(--texte2); padding: 10px 8px; }
+  .onglets button[aria-selected=true] { background: var(--lavande); color: var(--encre); }
   ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   li.entree { display: grid; grid-template-columns: auto 64px 1fr auto; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; box-shadow: 0 0 0 1px var(--filet); }
   li.entree.cachee { opacity: 0.55; }
@@ -53,223 +69,582 @@
   .etat.ok { color: var(--ok); }
   .vide { color: var(--texte2); text-align: center; padding: 18px 0; }
   details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  details[open] > summary { margin-bottom: 12px; }
   details ol { list-style: decimal; padding-left: 20px; display: block; color: var(--texte2); font-size: 14px; }
+  fieldset { border: 1px solid var(--filet); border-radius: 16px; margin: 0; padding: 14px; min-width: 0; }
+  legend { font-size: 14px; font-weight: 600; padding: 0 6px; }
+  .apercu { width: 100%; max-width: 240px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: var(--lavande); display: block; }
+  .invisible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  li.choisie { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; }
+  li.choisie .vignette { width: 48px; height: 48px; }
+  .alerte { color: var(--danger); }
   [hidden] { display: none !important; }
   @media (max-width: 560px) {
     .grille { grid-template-columns: 1fr; }
     li.entree { grid-template-columns: auto 48px 1fr; }
     .vignette { width: 48px; height: 48px; }
+    .onglets { border-radius: 24px; }
+    .onglets button { font-size: 14px; line-height: 1.25; border-radius: 20px; }
     .actions { grid-column: 1 / -1; justify-content: flex-start; }
   }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>Suggestions <span>ShopNeat</span></h1>
-    <p class="sous">Les créateurs et les recettes que l'app montre en tête de « Trouver l'inspiration… ». Seules les entrées cochées y paraissent.</p>
-  </header>
+  <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
 
-  <!-- Le jeton : collé une fois, gardé dans ce navigateur seulement. -->
-  <section class="carte" id="blocJeton">
-    <h2>Jeton GitHub</h2>
-    <div id="sansJeton" class="grille">
-      <p class="sous large">La page enregistre la liste dans le dépôt <code>fdevop/shopneat</code>. Il lui faut un jeton personnel limité à ce dépôt. Il reste dans ce navigateur et n'est jamais publié.</p>
-      <label class="large">Jeton
-        <input type="password" id="jeton" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
-      </label>
-      <div class="ligne large">
-        <button class="principal" id="garderJeton">Utiliser ce jeton</button>
-      </div>
-      <details class="large">
-        <summary>Créer le jeton</summary>
-        <ol>
-          <li>Ouvrir <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> (jeton « fine-grained »).</li>
-          <li>Repository access : <strong>Only select repositories</strong>, puis <code>fdevop/shopneat</code>.</li>
-          <li>Permissions du dépôt : <strong>Contents : Read and write</strong>. Rien d'autre.</li>
-          <li>Choisir une date d'expiration, générer, copier le jeton et le coller ici.</li>
-        </ol>
-      </details>
-    </div>
-    <div id="avecJeton" class="ligne" hidden>
-      <p class="sous" style="flex:1">Un jeton est gardé dans ce navigateur.</p>
-      <button id="oublierJeton">Oublier le jeton</button>
-    </div>
-  </section>
+  <!-- ——— Fermée : le mot de passe, ou la préparation de cet appareil ——— -->
+  <section class="carte etroit" id="accès" hidden>
+    <h1 style="font-size:24px; margin-bottom:14px">Accès réservé</h1>
 
-  <section class="carte" id="blocListe" hidden>
-    <div class="ligne" style="justify-content:space-between; margin-bottom:10px">
-      <h2 style="margin:0">La liste</h2>
-      <div class="ligne">
-        <button id="recharger" class="petit">Recharger</button>
-        <button id="publier" class="principal" disabled>Publier</button>
-      </div>
-    </div>
-    <p class="etat" id="etat" role="status"></p>
-    <ol id="liste"></ol>
-  </section>
-
-  <section class="carte" id="blocFormulaire" hidden>
-    <h2 id="titreFormulaire">Ajouter une entrée</h2>
-    <form id="formulaire" class="grille" novalidate>
-      <label class="large">Lien (chaîne, vidéo, article ou post)
-        <input type="url" id="champLien" required placeholder="https://…">
+    <form id="ouverture" class="grille" novalidate hidden>
+      <input class="invisible" type="text" name="username" autocomplete="username" value="gestion-shopneat" tabindex="-1" aria-hidden="true" readonly>
+      <label class="large">Mot de passe
+        <input type="password" id="motDePasse" autocomplete="current-password">
       </label>
-      <label>Nom du créateur
-        <input type="text" id="champNom" required>
-      </label>
-      <label>Réseau
-        <select id="champReseau">
-          <option value="youtube">YouTube</option>
-          <option value="blog">Blog ou site</option>
-          <option value="instagram">Instagram</option>
-          <option value="tiktok">TikTok</option>
-        </select>
-      </label>
-      <label class="large">Titre de la carte
-        <input type="text" id="champTitre" required placeholder="Ce qu'on lit sur la carte">
-      </label>
-      <label class="large">Photo (adresse d'une image, facultative)
-        <input type="url" id="champImage" placeholder="https://…">
-      </label>
-      <label class="ligne large" style="font-weight:400">
-        <input type="checkbox" id="champAffichee" class="coche" checked> Paraît dans l'app
-      </label>
-      <p class="etat erreur large" id="erreurFormulaire"></p>
-      <div class="ligne large">
-        <button type="submit" class="principal" id="valider">Ajouter</button>
-        <button type="button" id="annuler" hidden>Annuler</button>
+      <div class="ligne large entreDeux">
+        <button type="submit" class="principal" id="ouvrir">Ouvrir</button>
+        <button type="button" class="discret" id="oublié">Mot de passe oublié</button>
       </div>
     </form>
+
+    <details id="préparation" hidden>
+      <summary>Préparer cet appareil</summary>
+      <form id="réglage" class="grille" novalidate>
+        <div id="blocJeton" class="grille large">
+          <label class="large">Jeton GitHub
+            <input type="text" id="jeton" class="masque" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+          </label>
+          <details class="large">
+            <summary>Créer le jeton</summary>
+            <ol>
+              <li>Ouvrir <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> (jeton « fine-grained »).</li>
+              <li>Repository access : <strong>Only select repositories</strong>, puis <code>fdevop/shopneat</code>.</li>
+              <li>Permissions du dépôt : <strong>Contents : Read and write</strong>. Rien d'autre.</li>
+              <li>Choisir une date d'expiration, générer, copier le jeton et le coller ici.</li>
+            </ol>
+          </details>
+        </div>
+        <p class="sous petitTexte large" id="ancienJeton" hidden>Le jeton déjà gardé dans ce navigateur sera chiffré avec ce mot de passe.</p>
+        <input class="invisible" type="text" name="username" autocomplete="username" value="gestion-shopneat" tabindex="-1" aria-hidden="true" readonly>
+        <label>Nouveau mot de passe
+          <input type="password" id="nouveau" autocomplete="new-password">
+        </label>
+        <label>Le même, encore
+          <input type="password" id="confirmation" autocomplete="new-password">
+        </label>
+        <p class="sous petitTexte large">8 caractères au moins. Il n'est enregistré nulle part : oublié, il faudra recoller un jeton.</p>
+        <div class="ligne large">
+          <button type="submit" class="principal" id="garder">Enregistrer et ouvrir</button>
+          <button type="button" id="annulerRéglage" hidden>Annuler</button>
+        </div>
+      </form>
+    </details>
+
+    <p class="etat" id="étatAccès" role="status" style="margin-top:10px"></p>
   </section>
 
-  <p class="sous" style="font-size:14px">Après « Publier », GitHub Pages met environ une minute à servir le nouveau fichier ; l'app le relit à l'ouverture de l'accueil, au plus toutes les 30 minutes.</p>
+  <!-- ——— Ouverte ——— -->
+  <div class="atelier" id="atelier" hidden>
+    <header>
+      <div class="ligne entreDeux">
+        <h1>Gestion <span>ShopNeat</span></h1>
+        <div class="ligne">
+          <button class="petit" id="changerAccès">Changer l'accès</button>
+          <button class="petit" id="verrouiller">Verrouiller</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="onglets" role="tablist" aria-label="Ce qu'on gère">
+      <button role="tab" id="ongletRéseaux" aria-controls="panneauRéseaux" aria-selected="true">Réseaux Sociaux</button>
+      <button role="tab" id="ongletRecettes" aria-controls="panneauRecettes" aria-selected="false" tabindex="-1">Recettes</button>
+      <button role="tab" id="ongletSemaines" aria-controls="panneauSemaines" aria-selected="false" tabindex="-1">Semaines toutes prêtes</button>
+    </div>
+
+    <!-- ——— Onglet Réseaux Sociaux ——— -->
+    <div class="panneau" id="panneauRéseaux" role="tabpanel" aria-labelledby="ongletRéseaux">
+      <p class="sous">Les créateurs et leurs publications que l'app montre en tête de « Trouver l'inspiration… ». Seules les entrées cochées y paraissent.</p>
+
+      <section class="carte">
+        <div class="ligne entreDeux" style="margin-bottom:10px">
+          <h2 style="margin:0">La liste</h2>
+          <div class="ligne">
+            <button id="recharger" class="petit">Recharger</button>
+            <button id="publier" class="principal" disabled>Publier</button>
+          </div>
+        </div>
+        <p class="etat" id="etat" role="status"></p>
+        <ol id="liste"></ol>
+      </section>
+
+      <section class="carte" id="blocFormulaire">
+        <h2 id="titreFormulaire">Ajouter une entrée</h2>
+        <form id="formulaire" class="grille" novalidate>
+          <label class="large">Lien (chaîne, vidéo, article ou post)
+            <input type="url" id="champLien" required placeholder="https://…">
+          </label>
+          <label>Nom du créateur
+            <input type="text" id="champNom" required>
+          </label>
+          <label>Réseau
+            <select id="champReseau">
+              <option value="youtube">YouTube</option>
+              <option value="blog">Blog ou site</option>
+              <option value="instagram">Instagram</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+          </label>
+          <label class="large">Titre de la carte
+            <input type="text" id="champTitre" required placeholder="Ce qu'on lit sur la carte">
+          </label>
+          <label class="large">Photo (adresse d'une image, facultative)
+            <input type="url" id="champImage" placeholder="https://…">
+          </label>
+          <label class="ligne large" style="font-weight:400">
+            <input type="checkbox" id="champAffichee" class="coche" checked> Paraît dans l'app
+          </label>
+          <p class="etat erreur large" id="erreurFormulaire" role="alert"></p>
+          <div class="ligne large">
+            <button type="submit" class="principal" id="valider">Ajouter</button>
+            <button type="button" id="annuler" hidden>Annuler</button>
+          </div>
+        </form>
+      </section>
+
+      <p class="sous petitTexte">Après « Publier », GitHub Pages met environ une minute à servir le nouveau fichier ; l'app le relit à l'ouverture de l'accueil, au plus toutes les 30 minutes.</p>
+    </div>
+
+    <!-- ——— Onglet Recettes ——— -->
+    <div class="panneau" id="panneauRecettes" role="tabpanel" aria-labelledby="ongletRecettes" hidden>
+      <p class="sous">Les recettes du « Catalogue ShopNeat », les plus récentes d'abord. Seules les recettes cochées sont destinées à paraître dans l'app.</p>
+
+      <section class="carte">
+        <div class="ligne entreDeux" style="margin-bottom:10px">
+          <h2 style="margin:0">Les recettes</h2>
+          <div class="ligne">
+            <button id="nouvelleRecette" class="petit">Nouvelle recette</button>
+            <button id="rechargerRecettes" class="petit">Recharger</button>
+            <button id="publierRecettes" class="principal" disabled>Publier</button>
+          </div>
+        </div>
+        <p class="etat" id="étatRecettes" role="status"></p>
+        <ol id="listeRecettes"></ol>
+      </section>
+
+      <section class="carte" id="blocRecette" hidden>
+        <h2 id="titreRecette">Nouvelle recette</h2>
+        <form id="formulaireRecette" class="grille" novalidate>
+          <label class="large">Titre
+            <input type="text" id="rTitre" required>
+          </label>
+          <label>Catégorie
+            <select id="rCatégorie">
+              <option value="petit-dej">Petit-déj</option>
+              <option value="entree">Entrée</option>
+              <option value="plat" selected>Plat</option>
+              <option value="dessert">Dessert</option>
+              <option value="gouter">Goûter</option>
+            </select>
+          </label>
+          <label>Date d'arrivée
+            <input type="date" id="rArrivée" required>
+          </label>
+          <div class="trois large">
+            <label>Portions
+              <input type="number" id="rPortions" min="1" step="1" inputmode="numeric">
+            </label>
+            <label>Préparation (min)
+              <input type="number" id="rPréparation" min="0" step="1" inputmode="numeric">
+            </label>
+            <label>Cuisson (min)
+              <input type="number" id="rCuisson" min="0" step="1" inputmode="numeric" placeholder="Sans">
+            </label>
+          </div>
+          <label class="large"><span>Ingrédients <span class="aide">(un par ligne)</span></span>
+            <textarea id="rIngrédients" rows="8" placeholder="250 g de lentilles vertes&#10;2 carottes&#10;3 c. à soupe d’huile d’olive&#10;sel&#10;poivre"></textarea>
+          </label>
+          <p class="etat large" id="conseilIngrédients" role="status" hidden>Écrivez « sel » et « poivre » sur deux lignes : ensemble, le poivre disparaît de la liste de courses.</p>
+          <label class="large"><span>Étapes <span class="aide">(une par ligne, sans numéro)</span></span>
+            <textarea id="rÉtapes" rows="8"></textarea>
+          </label>
+          <fieldset class="large grille">
+            <legend>Photo (facultative)</legend>
+            <div class="large" id="blocAperçu" hidden>
+              <img id="aperçu" class="apercu" alt="Photo de la recette">
+              <button type="button" class="danger petit" id="retirerPhoto">Retirer la photo</button>
+            </div>
+            <label class="large"><span>Fichier <span class="aide">(réduit à 800 px, sans sa position GPS)</span></span>
+              <input type="file" id="rPhoto" accept="image/*">
+            </label>
+            <div class="large grille" id="crédit" hidden>
+              <label>Licence
+                <select id="rLicence">
+                  <option value="Photo ShopNeat">Ma photo</option>
+                  <option>CC0</option>
+                  <option>Domaine public</option>
+                  <option>CC BY 2.0</option>
+                  <option>CC BY 2.5</option>
+                  <option>CC BY 3.0</option>
+                  <option>CC BY 4.0</option>
+                </select>
+              </label>
+              <label id="blocAuteur">Auteur
+                <input type="text" id="rAuteur">
+              </label>
+              <label class="large" id="blocSource">Page d'origine
+                <input type="url" id="rSource" placeholder="https://commons.wikimedia.org/…">
+              </label>
+            </div>
+          </fieldset>
+          <label class="ligne large" style="font-weight:400">
+            <input type="checkbox" id="rAffichée" class="coche" checked> Paraît dans l'app
+          </label>
+          <p class="etat erreur large" id="erreurRecette" role="alert"></p>
+          <div class="ligne large">
+            <button type="submit" class="principal" id="validerRecette">Ajouter</button>
+            <button type="button" id="annulerRecette">Annuler</button>
+          </div>
+        </form>
+      </section>
+
+      <p class="sous petitTexte">« Publier » enregistre la liste et les photos en une seule fois. L'app ne lit pas encore ces recettes : elle montre celles qu'elle embarque.</p>
+    </div>
+
+    <!-- ——— Onglet Semaines toutes prêtes ——— -->
+    <div class="panneau" id="panneauSemaines" role="tabpanel" aria-labelledby="ongletSemaines" hidden>
+      <p class="sous">Les cartes « Semaines toutes prêtes » de l'accueil, dans cet ordre. Chacune réunit des recettes du catalogue et prend la photo de la première. Seules les semaines cochées sont destinées à paraître dans l'app.</p>
+
+      <section class="carte">
+        <div class="ligne entreDeux" style="margin-bottom:10px">
+          <h2 style="margin:0">Les semaines</h2>
+          <div class="ligne">
+            <button id="nouvelleSemaine" class="petit">Nouvelle semaine</button>
+            <button id="rechargerSemaines" class="petit">Recharger</button>
+            <button id="publierSemaines" class="principal" disabled>Publier</button>
+          </div>
+        </div>
+        <p class="etat" id="étatSemaines" role="status"></p>
+        <ol id="listeSemaines"></ol>
+      </section>
+
+      <section class="carte" id="blocSemaine" hidden>
+        <h2 id="titreSemaine">Nouvelle semaine</h2>
+        <form id="formulaireSemaine" class="grille" novalidate>
+          <label class="large"><span>Titre <span class="aide">(une ligne sur la carte)</span></span>
+            <input type="text" id="sTitre" required placeholder="Menu d’automne">
+          </label>
+          <label class="large"><span>Détail <span class="aide">(une ligne sur la carte)</span></span>
+            <input type="text" id="sDétail" required placeholder="4 plats de saison">
+          </label>
+          <fieldset class="large grille">
+            <legend>Recettes de la semaine</legend>
+            <ol id="sRecettes" class="large"></ol>
+            <label class="large">Ajouter une recette
+              <select id="sAjout"></select>
+            </label>
+          </fieldset>
+          <label class="ligne large" style="font-weight:400">
+            <input type="checkbox" id="sAffichée" class="coche" checked> Paraît dans l'app
+          </label>
+          <p class="etat erreur large" id="erreurSemaine" role="alert"></p>
+          <div class="ligne large">
+            <button type="submit" class="principal" id="validerSemaine">Ajouter</button>
+            <button type="button" id="annulerSemaine">Annuler</button>
+          </div>
+        </form>
+      </section>
+
+      <p class="sous petitTexte">L'app ne lit pas encore ces semaines : elle montre celles qu'elle embarque, avec la mention « Bientôt ».</p>
+    </div>
+  </div>
 </main>
 
 <script>
 'use strict';
 /*
- * La page de gestion des « Suggestions ShopNeat » (décision du 05/12/2026).
- * Elle lit et écrit `suggestions.json` dans le dépôt par l'API GitHub, avec un
- * jeton personnel gardé dans ce navigateur (localStorage), jamais dans le dépôt.
- * Le format est celui que l'app valide (`src/accueil/site.ts`) :
+ * La page de gestion du site ShopNeat. Elle lit et écrit trois fichiers du dépôt
+ * par l'API GitHub, avec un jeton personnel limité à ce dépôt :
+ *
+ * — `suggestions.json`, onglet « Réseaux Sociaux » (décision du 05/12/2026), au
+ *   format que l'app valide (`src/accueil/site.ts`) :
  *   { version: 1, suggestions: [{ nom, reseau, lien, titre, image, affichee }] }
+ *
+ * — `recettes.json`, onglet « Recettes » (décision du 20/12/2026), mêmes champs
+ *   que `RecetteDuCatalogue` (`src/catalogue/recettes.ts`), sans accents :
+ *   { version: 1, recettes: [{ id, titre, categorie, portions, preparation,
+ *     cuisson, arrivee, ingredients, etapes, photo, affichee }] }
+ *   — `id` est stable : l'app le garde dans la recette ajoutée ;
+ *   — `preparation` et `cuisson` en minutes, `cuisson` peut être null ;
+ *   — `arrivee` : AAAA-MM-JJ ;
+ *   — `photo` : null, ou { fichier, auteur, licence, source }, `fichier` étant un
+ *     chemin du site (`photos/…jpg`) qui change quand la photo change ; `auteur`
+ *     et `source` sont null pour une photo personnelle (« Photo ShopNeat »).
+ *
+ * — `semaines.json`, onglet « Semaines toutes prêtes » (décision du 20/12/2026),
+ *   mêmes champs que `SemaineToutePrête` (`src/catalogue/semaines.ts`) :
+ *   { version: 1, semaines: [{ id, titre, detail, recettes, affichee }] }
+ *   — l'ordre du fichier est celui de l'accueil ;
+ *   — `recettes` : des `id` de `recettes.json`, la première donne la photo. Une
+ *     recette citée peut être masquée, ou absente un instant entre deux
+ *     publications : l'app doit l'ignorer.
+ *
+ * L'accès (décision du 20/12/2026) : le jeton est gardé dans ce navigateur,
+ * chiffré par un mot de passe (PBKDF2 puis AES-GCM). Ni l'un ni l'autre n'est
+ * jamais dans le dépôt. Ouverte, la page ne tient le jeton qu'en mémoire.
  */
 const DÉPÔT = 'fdevop/shopneat';
 const BRANCHE = 'main';
-const FICHIER = 'suggestions.json';
-const CLÉ_JETON = 'shopneat.jeton';
-const API = `https://api.github.com/repos/${DÉPÔT}/contents/${FICHIER}`;
-const RÉSEAUX = { youtube: 'YouTube', blog: 'Blog', instagram: 'Instagram', tiktok: 'TikTok' };
+const RACINE = `https://api.github.com/repos/${DÉPÔT}`;
+const CLÉ_COFFRE = 'shopneat.coffre';
+/** L'ancien jeton en clair : chiffré puis effacé à la première préparation. */
+const CLÉ_ANCIEN_JETON = 'shopneat.jeton';
+const ITÉRATIONS = 600000;
+const LONGUEUR_MINIMALE = 8;
+const VERROU_APRÈS_MS = 15 * 60 * 1000;
 
 const $ = (id) => document.getElementById(id);
-let entrées = [];
-let sha = null;
-let modifiée = false;
-let enÉdition = null;
 
-// ——— Le jeton ———
+// ——— Le coffre : le jeton chiffré par le mot de passe ———
 
-function jeton() { return localStorage.getItem(CLÉ_JETON); }
+let jeton = null;
 
-function montrerJeton() {
-  const présent = jeton() !== null;
-  $('sansJeton').hidden = présent;
-  $('avecJeton').hidden = !présent;
-  $('blocListe').hidden = !présent;
-  $('blocFormulaire').hidden = !présent;
+function octetsVersBase64(octets) {
+  let binaire = '';
+  for (let i = 0; i < octets.length; i += 8192) binaire += String.fromCharCode(...octets.subarray(i, i + 8192));
+  return btoa(binaire);
 }
 
-$('garderJeton').addEventListener('click', () => {
-  const valeur = $('jeton').value.trim();
-  if (valeur === '') return;
-  localStorage.setItem(CLÉ_JETON, valeur);
-  $('jeton').value = '';
-  montrerJeton();
-  void charger();
+function base64VersOctets(b64) {
+  return Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0));
+}
+
+async function cléDuMotDePasse(motDePasse, sel, itérations) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(motDePasse.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sel, iterations: itérations }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+async function chiffrer(texte, motDePasse) {
+  const sel = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const clé = await cléDuMotDePasse(motDePasse, sel, ITÉRATIONS);
+  const contenu = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, clé, new TextEncoder().encode(texte));
+  return { version: 1, iterations: ITÉRATIONS, sel: octetsVersBase64(sel), iv: octetsVersBase64(iv), contenu: octetsVersBase64(new Uint8Array(contenu)) };
+}
+
+/** Le jeton, ou `null` si le mot de passe n'est pas le bon. */
+async function déchiffrer(coffre, motDePasse) {
+  const clé = await cléDuMotDePasse(motDePasse, base64VersOctets(coffre.sel), coffre.iterations);
+  try {
+    const clair = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64VersOctets(coffre.iv) }, clé, base64VersOctets(coffre.contenu));
+    return new TextDecoder().decode(clair);
+  } catch { return null; }
+}
+
+function lireCoffre() {
+  try {
+    const coffre = JSON.parse(localStorage.getItem(CLÉ_COFFRE));
+    return coffre !== null && coffre.version === 1 ? coffre : null;
+  } catch { return null; }
+}
+
+// ——— L'accès ———
+
+let dernierGeste = Date.now();
+let publicationsEnCours = 0;
+/** Vrai quand « Changer l'accès » a ouvert la préparation depuis la page ouverte. */
+let changement = false;
+
+function montrerAccès() {
+  const ouverte = jeton !== null && !changement;
+  const coffre = lireCoffre();
+  $('atelier').hidden = !ouverte;
+  $('accès').hidden = ouverte;
+  document.title = ouverte ? 'ShopNeat · Gestion' : 'ShopNeat';
+  if (ouverte) return;
+  const ancien = !changement && localStorage.getItem(CLÉ_ANCIEN_JETON) !== null;
+  $('ouverture').hidden = coffre === null || changement;
+  $('préparation').hidden = coffre !== null && !changement;
+  $('préparation').open = changement || ancien;
+  $('blocJeton').hidden = ancien;
+  $('ancienJeton').hidden = !ancien;
+  $('annulerRéglage').hidden = !changement;
+  dire('', null, 'étatAccès');
+  if (!$('ouverture').hidden) $('motDePasse').focus();
+}
+
+async function ouvrirAvec(clair) {
+  jeton = clair;
+  changement = false;
+  dernierGeste = Date.now();
+  montrerAccès();
+  // Après un verrouillage, des changements peuvent attendre d'être publiés : on les garde.
+  const lectures = [];
+  if (!modifiée) lectures.push(charger());
+  if (!recettesModifiées && $('blocRecette').hidden) lectures.push(chargerRecettes());
+  if (!semainesModifiées && $('blocSemaine').hidden) lectures.push(chargerSemaines());
+  await Promise.all(lectures);
+}
+
+function verrouiller() {
+  jeton = null;
+  changement = false;
+  montrerAccès();
+}
+
+$('ouverture').addEventListener('submit', async (évènement) => {
+  évènement.preventDefault();
+  const coffre = lireCoffre();
+  const motDePasse = $('motDePasse').value;
+  if (coffre === null || motDePasse === '') return;
+  $('ouvrir').disabled = true;
+  dire('Ouverture…', null, 'étatAccès');
+  try {
+    const clair = await déchiffrer(coffre, motDePasse);
+    if (clair === null) {
+      dire('Ce n’est pas le bon mot de passe.', 'erreur', 'étatAccès');
+      $('motDePasse').select();
+      return;
+    }
+    $('motDePasse').value = '';
+    void ouvrirAvec(clair);
+  } finally {
+    $('ouvrir').disabled = false;
+  }
 });
 
-$('oublierJeton').addEventListener('click', () => {
-  if (modifiée && !confirm('Des changements ne sont pas publiés. Oublier le jeton quand même ?')) return;
-  localStorage.removeItem(CLÉ_JETON);
-  entrées = []; sha = null; marquer(false);
-  montrerJeton();
+$('oublié').addEventListener('click', () => {
+  if (!confirm('Effacer l’accès de ce navigateur ? Il faudra coller un jeton GitHub et choisir un autre mot de passe. Le site et l’app ne changent pas.')) return;
+  localStorage.removeItem(CLÉ_COFFRE);
+  $('motDePasse').value = '';
+  montrerAccès();
+  $('préparation').open = true;
+});
+
+$('réglage').addEventListener('submit', async (évènement) => {
+  évènement.preventDefault();
+  const ancien = !$('ancienJeton').hidden;
+  const clair = ancien ? localStorage.getItem(CLÉ_ANCIEN_JETON) : $('jeton').value.trim();
+  const motDePasse = $('nouveau').value;
+  const erreur = !clair ? 'Collez d’abord le jeton GitHub.'
+    : motDePasse.length < LONGUEUR_MINIMALE ? `Le mot de passe doit avoir au moins ${LONGUEUR_MINIMALE} caractères.`
+    : motDePasse !== $('confirmation').value ? 'Les deux mots de passe sont différents.'
+    : null;
+  if (erreur !== null) { dire(erreur, 'erreur', 'étatAccès'); return; }
+  $('garder').disabled = true;
+  dire('Vérification du jeton…', null, 'étatAccès');
+  try {
+    await appeler('', {}, clair);
+    localStorage.setItem(CLÉ_COFFRE, JSON.stringify(await chiffrer(clair, motDePasse)));
+    localStorage.removeItem(CLÉ_ANCIEN_JETON);
+    $('réglage').reset();
+    void ouvrirAvec(clair);
+  } catch (e) {
+    dire(messageDe(e), 'erreur', 'étatAccès');
+    if (ancien && e.statut === 401) {
+      // L'ancien jeton ne sert plus à rien : on en demande un neuf.
+      localStorage.removeItem(CLÉ_ANCIEN_JETON);
+      $('blocJeton').hidden = false;
+      $('ancienJeton').hidden = true;
+    }
+  } finally {
+    $('garder').disabled = false;
+  }
+});
+
+$('changerAccès').addEventListener('click', () => { changement = true; montrerAccès(); $('jeton').focus(); });
+$('annulerRéglage').addEventListener('click', () => { changement = false; $('réglage').reset(); montrerAccès(); });
+$('verrouiller').addEventListener('click', verrouiller);
+
+for (const geste of ['pointerdown', 'keydown', 'scroll']) window.addEventListener(geste, () => { dernierGeste = Date.now(); }, { passive: true, capture: true });
+function verrouillerSiOubliée() {
+  if (jeton !== null && publicationsEnCours === 0 && Date.now() - dernierGeste > VERROU_APRÈS_MS) verrouiller();
+}
+setInterval(verrouillerSiOubliée, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) verrouillerSiOubliée(); });
+
+// ——— Les onglets ———
+
+const ONGLETS = [['ongletRéseaux', 'panneauRéseaux', '#reseaux'], ['ongletRecettes', 'panneauRecettes', '#recettes'], ['ongletSemaines', 'panneauSemaines', '#semaines']];
+
+function choisirOnglet(rang, garderLAdresse = true) {
+  ONGLETS.forEach(([onglet, panneau], i) => {
+    $(onglet).setAttribute('aria-selected', String(i === rang));
+    $(onglet).tabIndex = i === rang ? 0 : -1;
+    $(panneau).hidden = i !== rang;
+  });
+  if (garderLAdresse) history.replaceState(null, '', ONGLETS[rang][2]);
+}
+
+ONGLETS.forEach(([onglet], rang) => {
+  $(onglet).addEventListener('click', () => choisirOnglet(rang));
+  $(onglet).addEventListener('keydown', (évènement) => {
+    if (évènement.key !== 'ArrowLeft' && évènement.key !== 'ArrowRight') return;
+    évènement.preventDefault();
+    const autre = (rang + (évènement.key === 'ArrowRight' ? 1 : ONGLETS.length - 1)) % ONGLETS.length;
+    choisirOnglet(autre);
+    $(ONGLETS[autre][0]).focus();
+  });
 });
 
 // ——— L'API GitHub ———
 
-function entêtes() {
-  return { Authorization: `Bearer ${jeton()}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
-}
-
-function versBase64(texte) {
-  const octets = new TextEncoder().encode(texte);
-  let binaire = '';
-  for (const o of octets) binaire += String.fromCharCode(o);
-  return btoa(binaire);
-}
-
-function depuisBase64(b64) {
-  const binaire = atob(b64.replace(/\s/g, ''));
-  return new TextDecoder().decode(Uint8Array.from(binaire, (c) => c.charCodeAt(0)));
+class ErreurGitHub extends Error {
+  constructor(statut) { super(messageDErreur(statut)); this.statut = statut; }
 }
 
 function messageDErreur(statut) {
-  if (statut === 401) return 'Jeton refusé : il a peut-être expiré. Oubliez-le et collez-en un nouveau.';
-  if (statut === 403) return 'Le jeton n’a pas le droit d’écrire dans le dépôt (Contents : Read and write).';
+  if (statut === 401) return 'Jeton refusé : il a peut-être expiré. Collez-en un nouveau avec « Changer l’accès ».';
+  if (statut === 403) return 'GitHub refuse : le jeton n’a pas le droit d’écrire dans le dépôt (Contents : Read and write), ou trop de demandes ont été faites.';
   if (statut === 404) return 'Dépôt introuvable avec ce jeton : vérifiez qu’il donne accès à fdevop/shopneat.';
-  if (statut === 409) return 'Le fichier a changé ailleurs entre-temps. Rechargez, puis refaites vos changements.';
+  if (statut === 409 || statut === 422) return 'Le fichier a changé ailleurs entre-temps. Rechargez, puis refaites vos changements.';
   return `GitHub a répondu ${statut}.`;
 }
 
-async function charger() {
-  if (modifiée && !confirm('Des changements ne sont pas publiés. Recharger quand même ?')) return;
-  dire('Lecture du fichier…');
+function messageDe(e) {
+  if (e instanceof TypeError) return 'GitHub ne répond pas : vérifiez la connexion.';
+  return e instanceof Error ? e.message : 'Échec inattendu.';
+}
+
+/** Un appel à l'API du dépôt. Lève une `ErreurGitHub` si la réponse n'est pas bonne. */
+async function appeler(chemin, { méthode = 'GET', corps } = {}, avec = jeton) {
+  const réponse = await fetch(`${RACINE}${chemin}`, {
+    method: méthode,
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${avec}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(corps === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    body: corps === undefined ? undefined : JSON.stringify(corps),
+  });
+  if (!réponse.ok) throw new ErreurGitHub(réponse.status);
+  return réponse.json();
+}
+
+/** Un fichier JSON du dépôt et son empreinte, ou `null` s'il n'existe pas encore. */
+async function lireFichier(fichier, référence = BRANCHE, avec = jeton) {
   try {
-    const réponse = await fetch(`${API}?ref=${BRANCHE}`, { headers: entêtes(), cache: 'no-store' });
-    if (réponse.status === 404) {
-      // Le dépôt répond mais le fichier n'existe pas encore : on part d'une liste vide.
-      const dépôt = await fetch(`https://api.github.com/repos/${DÉPÔT}`, { headers: entêtes() });
-      if (!dépôt.ok) throw new Error(messageDErreur(dépôt.status));
-      entrées = []; sha = null; marquer(false); afficher();
-      dire('Pas encore de fichier : la première publication le créera.', 'ok');
-      return;
-    }
-    if (!réponse.ok) throw new Error(messageDErreur(réponse.status));
-    const corps = await réponse.json();
-    const fichier = JSON.parse(depuisBase64(corps.content));
-    entrées = Array.isArray(fichier.suggestions) ? fichier.suggestions.filter(estValide) : [];
-    sha = corps.sha;
-    marquer(false);
-    afficher();
-    dire(`${entrées.length} entrée${entrées.length > 1 ? 's' : ''}, à jour.`, 'ok');
+    const corps = await appeler(`/contents/${fichier}?ref=${référence}`, {}, avec);
+    let contenu;
+    try { contenu = JSON.parse(new TextDecoder().decode(base64VersOctets(corps.content))); } catch { throw new Error(`${fichier} est illisible dans le dépôt. Rien n’a été changé.`); }
+    return { contenu, sha: corps.sha };
   } catch (e) {
-    dire(e instanceof Error ? e.message : 'Lecture impossible.', 'erreur');
+    if (!(e instanceof ErreurGitHub) || e.statut !== 404) throw e;
+    // Le dépôt répond-il ? Sinon, c'est le jeton qui ne le voit pas.
+    await appeler('', {}, avec);
+    return null;
   }
 }
 
-async function publier() {
-  $('publier').disabled = true;
-  dire('Publication…');
-  const texte = JSON.stringify({ version: 1, suggestions: entrées }, null, 2) + '\n';
-  const corps = { message: 'Suggestions : mise à jour depuis la page de gestion', content: versBase64(texte), branch: BRANCHE };
-  if (sha !== null) corps.sha = sha;
-  try {
-    const réponse = await fetch(API, { method: 'PUT', headers: { ...entêtes(), 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
-    if (!réponse.ok) throw new Error(messageDErreur(réponse.status));
-    sha = (await réponse.json()).content.sha;
-    marquer(false);
-    dire('Publié. Le site sert la nouvelle liste d’ici une minute environ.', 'ok');
-  } catch (e) {
-    $('publier').disabled = false;
-    dire(e instanceof Error ? e.message : 'Publication impossible.', 'erreur');
-  }
+const enJSON = (objet) => new TextEncoder().encode(JSON.stringify(objet, null, 2) + '\n');
+
+function dire(texte, genre, où = 'etat') {
+  const p = $(où);
+  p.textContent = texte;
+  p.className = `etat${genre ? ' ' + genre : ''}`;
 }
-
-$('recharger').addEventListener('click', () => void charger());
-$('publier').addEventListener('click', () => void publier());
-
-// ——— La liste ———
 
 function adresseWeb(texte) {
   try {
@@ -278,24 +653,23 @@ function adresseWeb(texte) {
   } catch { return false; }
 }
 
-function estValide(e) {
-  return e !== null && typeof e === 'object' && typeof e.nom === 'string' && e.nom.trim() !== ''
-    && Object.hasOwn(RÉSEAUX, e.reseau) && typeof e.lien === 'string' && adresseWeb(e.lien)
-    && typeof e.titre === 'string' && e.titre.trim() !== '' && typeof e.affichee === 'boolean'
-    && (e.image === null || (typeof e.image === 'string' && adresseWeb(e.image)));
+/** Une seule publication à la fois : les boutons reviennent ici s'il reste des changements. */
+function réglerLesBoutons() {
+  const occupée = publicationsEnCours > 0;
+  $('publier').disabled = occupée || !modifiée;
+  $('publierRecettes').disabled = occupée || !recettesModifiées;
+  $('publierSemaines').disabled = occupée || !semainesModifiées;
 }
+function commencerLaPublication() { publicationsEnCours += 1; réglerLesBoutons(); }
+function finirLaPublication() { publicationsEnCours -= 1; réglerLesBoutons(); }
 
-function marquer(valeur) {
-  modifiée = valeur;
-  $('publier').disabled = !valeur;
-  if (valeur) dire('Changements à publier.');
-}
-
-function dire(texte, genre) {
-  const p = $('etat');
-  p.textContent = texte;
-  p.className = `etat${genre ? ' ' + genre : ''}`;
-}
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const ensembleVide = (texte) => {
+  const vide = document.createElement('li');
+  vide.className = 'vide';
+  vide.textContent = texte;
+  return vide;
+};
 
 function bouton(texte, titre, action, classe = 'petit') {
   const b = document.createElement('button');
@@ -308,64 +682,130 @@ function bouton(texte, titre, action, classe = 'petit') {
   return b;
 }
 
+/** Une rangée de liste : coche, vignette, titre, détail, boutons. */
+function rangée({ affichee, titre, image, détail, cocher, actions }) {
+  const li = document.createElement('li');
+  li.className = `entree${affichee ? '' : ' cachee'}`;
+  const coche = document.createElement('input');
+  coche.type = 'checkbox';
+  coche.className = 'coche';
+  coche.checked = affichee;
+  coche.setAttribute('aria-label', `Paraît dans l'app : ${titre}`);
+  coche.addEventListener('change', () => cocher(coche.checked));
+  const vignette = document.createElement(image ? 'img' : 'div');
+  if (image) {
+    vignette.loading = 'lazy';
+    vignette.referrerPolicy = 'no-referrer';
+    vignette.alt = '';
+    vignette.src = image;
+  }
+  vignette.className = 'vignette';
+  const textes = document.createElement('div');
+  textes.className = 'textes';
+  const ligneTitre = document.createElement('span');
+  ligneTitre.className = 'titre';
+  ligneTitre.textContent = titre;
+  const ligneDétail = document.createElement('span');
+  ligneDétail.className = 'detail';
+  ligneDétail.append(...détail);
+  textes.append(ligneTitre, ligneDétail);
+  const boutons = document.createElement('div');
+  boutons.className = 'actions';
+  boutons.append(...actions);
+  li.append(coche, vignette, textes, boutons);
+  return li;
+}
+
+// ═══════════════════ Onglet Réseaux Sociaux ═══════════════════
+
+const FICHIER = 'suggestions.json';
+const RÉSEAUX = { youtube: 'YouTube', blog: 'Blog', instagram: 'Instagram', tiktok: 'TikTok' };
+let entrées = [];
+let sha = null;
+let modifiée = false;
+/** L'entrée en cours de modification, ou `null`. */
+let enÉdition = null;
+
+async function charger() {
+  if (modifiée && !confirm('Des changements ne sont pas publiés. Recharger quand même ?')) return;
+  dire('Lecture du fichier…');
+  try {
+    const lu = await lireFichier(FICHIER);
+    finirLÉdition();
+    if (lu === null) {
+      entrées = []; sha = null; marquer(false); afficher();
+      dire('Pas encore de fichier : la première publication le créera.', 'ok');
+      return;
+    }
+    const brutes = Array.isArray(lu.contenu.suggestions) ? lu.contenu.suggestions : [];
+    entrées = brutes.filter(estValide);
+    sha = lu.sha;
+    marquer(false);
+    afficher();
+    const abîmées = brutes.length - entrées.length;
+    if (abîmées > 0) dire(`${pluriel(abîmées, 'entrée')} illisible${abîmées > 1 ? 's' : ''} dans le fichier : la prochaine publication les retirera.`, 'erreur');
+    else dire(`${pluriel(entrées.length, 'entrée')}, à jour.`, 'ok');
+  } catch (e) {
+    dire(messageDe(e), 'erreur');
+  }
+}
+
+async function publier() {
+  commencerLaPublication();
+  dire('Publication…');
+  const àPublier = JSON.stringify(entrées);
+  const corps = { message: 'Suggestions : mise à jour depuis la page de gestion', content: octetsVersBase64(enJSON({ version: 1, suggestions: entrées })), branch: BRANCHE };
+  if (sha !== null) corps.sha = sha;
+  try {
+    sha = (await appeler(`/contents/${FICHIER}`, { méthode: 'PUT', corps })).content.sha;
+    // Un changement fait pendant l'envoi reste à publier.
+    marquer(JSON.stringify(entrées) !== àPublier);
+    if (!modifiée) dire('Publié. Le site sert la nouvelle liste d’ici une minute environ.', 'ok');
+  } catch (e) {
+    dire(messageDe(e), 'erreur');
+  } finally {
+    finirLaPublication();
+  }
+}
+
+$('recharger').addEventListener('click', () => void charger());
+$('publier').addEventListener('click', () => void publier());
+
+function estValide(e) {
+  return e !== null && typeof e === 'object' && typeof e.nom === 'string' && e.nom.trim() !== ''
+    && Object.hasOwn(RÉSEAUX, e.reseau) && typeof e.lien === 'string' && adresseWeb(e.lien)
+    && typeof e.titre === 'string' && e.titre.trim() !== '' && typeof e.affichee === 'boolean'
+    && (e.image === null || (typeof e.image === 'string' && adresseWeb(e.image)));
+}
+
+function marquer(valeur) {
+  modifiée = valeur;
+  réglerLesBoutons();
+  if (valeur) dire('Changements à publier.');
+}
+
 function afficher() {
   const liste = $('liste');
   liste.replaceChildren();
-  if (entrées.length === 0) {
-    const vide = document.createElement('li');
-    vide.className = 'vide';
-    vide.textContent = 'Aucune entrée. Ajoutez-en une ci-dessous.';
-    liste.append(vide);
-    return;
-  }
+  if (entrées.length === 0) { liste.append(ensembleVide('Aucune entrée. Ajoutez-en une ci-dessous.')); return; }
   entrées.forEach((e, rang) => {
-    const li = document.createElement('li');
-    li.className = `entree${e.affichee ? '' : ' cachee'}`;
-
-    const coche = document.createElement('input');
-    coche.type = 'checkbox';
-    coche.className = 'coche';
-    coche.checked = e.affichee;
-    coche.setAttribute('aria-label', `Paraît dans l'app : ${e.titre}`);
-    coche.addEventListener('change', () => { e.affichee = coche.checked; marquer(true); afficher(); });
-
-    let vignette;
-    if (e.image) {
-      vignette = document.createElement('img');
-      vignette.src = e.image;
-      vignette.alt = '';
-      vignette.loading = 'lazy';
-      vignette.referrerPolicy = 'no-referrer';
-    } else {
-      vignette = document.createElement('div');
-    }
-    vignette.className = 'vignette';
-
-    const textes = document.createElement('div');
-    textes.className = 'textes';
-    const titre = document.createElement('span');
-    titre.className = 'titre';
-    titre.textContent = e.titre;
-    const détail = document.createElement('span');
-    détail.className = 'detail';
     const lien = document.createElement('a');
     lien.href = e.lien;
     lien.target = '_blank';
     lien.rel = 'noopener noreferrer';
     lien.textContent = new URL(e.lien).hostname.replace(/^www\./, '');
-    détail.append(`${RÉSEAUX[e.reseau]} · ${e.nom} · `, lien);
-    textes.append(titre, détail);
-
-    const actions = document.createElement('div');
-    actions.className = 'actions';
     const monter = bouton('↑', 'Monter', () => déplacer(rang, -1));
     monter.disabled = rang === 0;
     const descendre = bouton('↓', 'Descendre', () => déplacer(rang, 1));
     descendre.disabled = rang === entrées.length - 1;
-    actions.append(monter, descendre, bouton('Modifier', `Modifier ${e.titre}`, () => modifier(rang)), bouton('Retirer', `Retirer ${e.titre}`, () => retirer(rang), 'petit danger'));
-
-    li.append(coche, vignette, textes, actions);
-    liste.append(li);
+    liste.append(rangée({
+      affichee: e.affichee,
+      titre: e.titre,
+      image: e.image,
+      détail: [`${RÉSEAUX[e.reseau]} · ${e.nom} · `, lien],
+      cocher: (valeur) => { e.affichee = valeur; marquer(true); afficher(); },
+      actions: [monter, descendre, bouton('Modifier', `Modifier ${e.titre}`, () => modifier(e)), bouton('Retirer', `Retirer ${e.titre}`, () => retirer(e), 'petit danger')],
+    }));
   });
 }
 
@@ -377,15 +817,13 @@ function déplacer(rang, sens) {
   afficher();
 }
 
-function retirer(rang) {
-  if (!confirm(`Retirer « ${entrées[rang].titre} » ?`)) return;
-  entrées.splice(rang, 1);
-  if (enÉdition !== null) finirLÉdition();
+function retirer(e) {
+  if (!confirm(`Retirer « ${e.titre} » ?`)) return;
+  entrées = entrées.filter((autre) => autre !== e);
+  if (enÉdition === e) finirLÉdition();
   marquer(true);
   afficher();
 }
-
-// ——— Le formulaire ———
 
 function réseauDuLien(texte) {
   try {
@@ -402,9 +840,8 @@ $('champLien').addEventListener('input', () => {
   if (réseau !== null && enÉdition === null) $('champReseau').value = réseau;
 });
 
-function modifier(rang) {
-  const e = entrées[rang];
-  enÉdition = rang;
+function modifier(e) {
+  enÉdition = e;
   $('champLien').value = e.lien;
   $('champNom').value = e.nom;
   $('champReseau').value = e.reseau;
@@ -444,19 +881,619 @@ $('formulaire').addEventListener('submit', (évènement) => {
     : e.nom === '' ? 'Il manque le nom du créateur.'
     : e.titre === '' ? 'Il manque le titre de la carte.'
     : e.image !== null && !adresseWeb(e.image) ? 'La photo doit être une adresse web, ou rester vide.'
-    : entrées.some((autre, rang) => autre.lien === e.lien && rang !== enÉdition) ? 'Ce lien est déjà dans la liste.'
+    : entrées.some((autre) => autre.lien === e.lien && autre !== enÉdition) ? 'Ce lien est déjà dans la liste.'
     : null;
   if (erreur !== null) { $('erreurFormulaire').textContent = erreur; return; }
-  if (enÉdition === null) entrées.push(e); else entrées[enÉdition] = e;
+  if (enÉdition === null) entrées.push(e); else entrées[entrées.indexOf(enÉdition)] = e;
   finirLÉdition();
   marquer(true);
   afficher();
 });
 
-window.addEventListener('beforeunload', (évènement) => { if (modifiée) évènement.preventDefault(); });
+// ═══════════════════ Onglet Recettes ═══════════════════
 
-montrerJeton();
-if (jeton() !== null) void charger();
+const FICHIER_RECETTES = 'recettes.json';
+const DOSSIER_PHOTOS = 'photos';
+const CATÉGORIES = { 'petit-dej': 'Petit-déj', entree: 'Entrée', plat: 'Plat', dessert: 'Dessert', gouter: 'Goûter' };
+const MA_PHOTO = 'Photo ShopNeat';
+const CHEMIN_DE_PHOTO = /^photos\/[a-z0-9-]+\.jpg$/;
+const LARGEUR_MAX = 800;
+const HAUTEUR_MAX = 1000;
+
+let recettes = [];
+let shaRecettes = null;
+let recettesModifiées = false;
+/** Les recettes du fichier en ligne, ou `null` tant qu'on ne l'a pas lu. */
+let idsEnLigne = null;
+/** La recette en cours de modification, ou `null` pour une nouvelle. */
+let recetteÉditée = null;
+/** La photo du formulaire : `{ fichier, adresse }`, ou `null`. */
+let photoDuFormulaire = null;
+/** Les photos choisies ici : chemin → `{ octets, adresse }`. Elles partent à la publication si une recette les cite. */
+const photosNeuves = new Map();
+
+const entierPositif = (n, minimum) => Number.isInteger(n) && n >= minimum;
+const lignesPleines = (liste) => Array.isArray(liste) && liste.length > 0 && liste.every((l) => typeof l === 'string' && l.trim() !== '');
+
+function dateValide(texte) {
+  if (typeof texte !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(texte)) return false;
+  const d = new Date(`${texte}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(texte);
+}
+
+function photoValide(p) {
+  if (p === null) return true;
+  return typeof p === 'object' && typeof p.fichier === 'string' && CHEMIN_DE_PHOTO.test(p.fichier)
+    && typeof p.licence === 'string' && p.licence !== ''
+    && (p.auteur === null || typeof p.auteur === 'string')
+    && (p.source === null || (typeof p.source === 'string' && adresseWeb(p.source)));
+}
+
+function recetteValide(r) {
+  return r !== null && typeof r === 'object' && typeof r.id === 'string' && /^[a-z0-9-]+$/.test(r.id)
+    && typeof r.titre === 'string' && r.titre.trim() !== '' && Object.hasOwn(CATÉGORIES, r.categorie)
+    && entierPositif(r.portions, 1) && entierPositif(r.preparation, 0) && (r.cuisson === null || entierPositif(r.cuisson, 0))
+    && dateValide(r.arrivee) && lignesPleines(r.ingredients) && lignesPleines(r.etapes)
+    && r.photo !== undefined && photoValide(r.photo) && typeof r.affichee === 'boolean';
+}
+
+const direRecettes = (texte, genre) => dire(texte, genre, 'étatRecettes');
+
+function marquerRecettes(valeur) {
+  recettesModifiées = valeur;
+  réglerLesBoutons();
+  if (valeur) direRecettes('Changements à publier.');
+}
+
+const adresseDePhoto = (fichier) => photosNeuves.get(fichier)?.adresse ?? fichier;
+
+async function chargerRecettes() {
+  if ((recettesModifiées || !$('blocRecette').hidden) && !confirm('Des changements ne sont pas publiés. Recharger quand même ?')) return;
+  direRecettes('Lecture du fichier…');
+  try {
+    const lu = await lireFichier(FICHIER_RECETTES);
+    finirLaRecette();
+    if (lu === null) {
+      recettes = []; shaRecettes = null; idsEnLigne = new Set(); marquerRecettes(false); afficherRecettes();
+      direRecettes('Pas encore de recettes.json dans le dépôt : la première publication le créera.', 'ok');
+      return;
+    }
+    const brutes = Array.isArray(lu.contenu.recettes) ? lu.contenu.recettes : [];
+    recettes = brutes.filter(recetteValide);
+    shaRecettes = lu.sha;
+    idsEnLigne = new Set(recettes.map((r) => r.id));
+    marquerRecettes(false);
+    afficherRecettes();
+    const abîmées = brutes.length - recettes.length;
+    if (abîmées > 0) direRecettes(`${pluriel(abîmées, 'recette')} illisible${abîmées > 1 ? 's' : ''} dans le fichier : la prochaine publication les retirera.`, 'erreur');
+    else direRecettes(`${pluriel(recettes.length, 'recette')}, à jour.`, 'ok');
+  } catch (e) {
+    direRecettes(messageDe(e), 'erreur');
+  }
+}
+
+/**
+ * Enregistre la liste et les photos en **un seul commit** : le site ne montre
+ * jamais une recette sans sa photo. Les photos que plus aucune recette ne cite
+ * sont retirées du dépôt (l'historique les garde).
+ */
+async function publierRecettes() {
+  if (!$('blocRecette').hidden && !confirm('La recette ouverte dans le formulaire n’est pas enregistrée : elle ne sera pas publiée. Continuer ?')) return;
+  commencerLaPublication();
+  direRecettes('Publication…');
+  const avec = jeton;
+  const demander = (chemin, corps, méthode = 'POST') => appeler(chemin, { méthode, corps }, avec);
+  const àPublier = JSON.stringify(recettes);
+  const citées = new Set(recettes.filter((r) => r.photo !== null).map((r) => r.photo.fichier));
+  try {
+    const tête = (await appeler(`/git/ref/heads/${BRANCHE}`, {}, avec)).object.sha;
+    const actuel = await lireFichier(FICHIER_RECETTES, tête, avec);
+    if ((actuel?.sha ?? null) !== shaRecettes) throw new ErreurGitHub(409);
+    let enLigne = [];
+    try { enLigne = (await appeler(`/contents/${DOSSIER_PHOTOS}?ref=${tête}`, {}, avec)).map((f) => f.path); } catch (e) {
+      if (e.statut !== 404) throw e;
+    }
+
+    const changements = [];
+    const àEnvoyer = [...citées].filter((f) => photosNeuves.has(f) && !enLigne.includes(f));
+    for (const [i, fichier] of àEnvoyer.entries()) {
+      direRecettes(`Envoi des photos, ${i + 1} sur ${àEnvoyer.length}…`);
+      const blob = await demander('/git/blobs', { content: octetsVersBase64(photosNeuves.get(fichier).octets), encoding: 'base64' });
+      changements.push({ path: fichier, mode: '100644', type: 'blob', sha: blob.sha });
+    }
+    // Ne retire que ce que la liste en ligne citait : un fichier déposé à la main reste.
+    const citéesAvant = (Array.isArray(actuel?.contenu.recettes) ? actuel.contenu.recettes : []).map((r) => r?.photo?.fichier);
+    for (const fichier of new Set(citéesAvant)) {
+      if (enLigne.includes(fichier) && !citées.has(fichier)) changements.push({ path: fichier, mode: '100644', type: 'blob', sha: null });
+    }
+    direRecettes('Publication…');
+    const liste = await demander('/git/blobs', { content: octetsVersBase64(enJSON({ version: 1, recettes: JSON.parse(àPublier) })), encoding: 'base64' });
+    changements.push({ path: FICHIER_RECETTES, mode: '100644', type: 'blob', sha: liste.sha });
+
+    const base = (await appeler(`/git/commits/${tête}`, {}, avec)).tree.sha;
+    const arbre = await demander('/git/trees', { base_tree: base, tree: changements });
+    const commit = await demander('/git/commits', { message: 'Recettes : mise à jour depuis la page de gestion', tree: arbre.sha, parents: [tête] });
+    await demander(`/git/refs/heads/${BRANCHE}`, { sha: commit.sha, force: false }, 'PATCH');
+
+    shaRecettes = liste.sha;
+    idsEnLigne = new Set(JSON.parse(àPublier).map((r) => r.id));
+    // Un changement fait pendant l'envoi reste à publier.
+    marquerRecettes(JSON.stringify(recettes) !== àPublier);
+    if (!recettesModifiées) direRecettes('Publié. Le site sert les recettes d’ici une minute environ.', 'ok');
+  } catch (e) {
+    direRecettes(messageDe(e), 'erreur');
+  } finally {
+    finirLaPublication();
+  }
+}
+
+$('rechargerRecettes').addEventListener('click', () => void chargerRecettes());
+$('publierRecettes').addEventListener('click', () => void publierRecettes());
+
+const dateLisible = (jour) => new Date(`${jour}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function duréeLisible(minutes) {
+  if (minutes < 60) return `${minutes} min`;
+  const reste = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${reste === 0 ? '' : ` ${String(reste).padStart(2, '0')}`}`;
+}
+
+/** L'ordre de l'app : les plus récentes d'abord, puis par titre. */
+function afficherRecettes() {
+  // Les semaines montrent les titres, les photos et l'état de leurs recettes.
+  afficherSemaines();
+  const liste = $('listeRecettes');
+  liste.replaceChildren();
+  if (recettes.length === 0) { liste.append(ensembleVide('Aucune recette.')); return; }
+  const triées = [...recettes].sort((a, b) => b.arrivee.localeCompare(a.arrivee) || a.titre.localeCompare(b.titre, 'fr'));
+  for (const r of triées) {
+    liste.append(rangée({
+      affichee: r.affichee,
+      titre: r.titre,
+      image: r.photo === null ? null : adresseDePhoto(r.photo.fichier),
+      détail: [`${CATÉGORIES[r.categorie]} · ${duréeLisible(r.preparation + (r.cuisson ?? 0))} · ${r.portions} pers. · arrivée le ${dateLisible(r.arrivee)}`],
+      cocher: (valeur) => { r.affichee = valeur; marquerRecettes(true); afficherRecettes(); },
+      actions: [bouton('Modifier', `Modifier ${r.titre}`, () => ouvrirLaRecette(r)), bouton('Retirer', `Retirer ${r.titre}`, () => retirerRecette(r), 'petit danger')],
+    }));
+  }
+}
+
+function retirerRecette(r) {
+  const citée = semaines.filter((s) => s.recettes.includes(r.id)).map((s) => `« ${s.titre} »`);
+  if (citée.length > 0) {
+    alert(`« ${r.titre} » fait partie de ${citée.join(', ')}. Enlevez-la d’abord de là, dans l’onglet Semaines toutes prêtes. Pour seulement la cacher, décochez-la.`);
+    return;
+  }
+  if (!confirm(`Retirer « ${r.titre} » du catalogue ? Pour la cacher sans la perdre, décochez-la.`)) return;
+  recettes = recettes.filter((autre) => autre !== r);
+  if (recetteÉditée === r) finirLaRecette();
+  marquerRecettes(true);
+  afficherRecettes();
+}
+
+// ——— Le formulaire d'une recette ———
+
+function aujourdhui() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function finirLaRecette() {
+  recetteÉditée = null;
+  photoDuFormulaire = null;
+  $('formulaireRecette').reset();
+  $('erreurRecette').textContent = '';
+  $('blocRecette').hidden = true;
+}
+
+function ouvrirLaRecette(r) {
+  if (!$('blocRecette').hidden && recetteÉditée !== r && !confirm('Abandonner la recette ouverte dans le formulaire ?')) return;
+  finirLaRecette();
+  recetteÉditée = r;
+  $('rArrivée').value = r?.arrivee ?? aujourdhui();
+  if (r !== null) {
+    $('rTitre').value = r.titre;
+    $('rCatégorie').value = r.categorie;
+    $('rPortions').value = r.portions;
+    $('rPréparation').value = r.preparation;
+    $('rCuisson').value = r.cuisson ?? '';
+    $('rIngrédients').value = r.ingredients.join('\n');
+    $('rÉtapes').value = r.etapes.join('\n');
+    $('rAffichée').checked = r.affichee;
+    if (r.photo !== null) {
+      photoDuFormulaire = { fichier: r.photo.fichier, adresse: adresseDePhoto(r.photo.fichier) };
+      // Une licence absente de la liste est gardée telle quelle.
+      if (![...$('rLicence').options].some((o) => o.value === r.photo.licence)) $('rLicence').add(new Option(r.photo.licence));
+      $('rLicence').value = r.photo.licence;
+      $('rAuteur').value = r.photo.auteur ?? '';
+      $('rSource').value = r.photo.source ?? '';
+    }
+  }
+  $('titreRecette').textContent = r === null ? 'Nouvelle recette' : `Modifier « ${r.titre} »`;
+  $('validerRecette').textContent = r === null ? 'Ajouter' : 'Enregistrer';
+  montrerPhoto();
+  conseiller();
+  $('blocRecette').hidden = false;
+  $('blocRecette').scrollIntoView({ behavior: 'smooth' });
+  $('rTitre').focus({ preventScroll: true });
+}
+
+$('nouvelleRecette').addEventListener('click', () => ouvrirLaRecette(null));
+$('annulerRecette').addEventListener('click', finirLaRecette);
+
+function conseiller() {
+  $('conseilIngrédients').hidden = !$('rIngrédients').value.split('\n').some((l) => /\bsel\b.*\bpoivre\b|\bpoivre\b.*\bsel\b/i.test(l));
+}
+$('rIngrédients').addEventListener('input', conseiller);
+
+function montrerPhoto() {
+  $('blocAperçu').hidden = photoDuFormulaire === null;
+  $('crédit').hidden = photoDuFormulaire === null;
+  if (photoDuFormulaire !== null) $('aperçu').src = photoDuFormulaire.adresse; else $('aperçu').removeAttribute('src');
+  const mienne = $('rLicence').value === MA_PHOTO;
+  $('blocAuteur').hidden = mienne;
+  $('blocSource').hidden = mienne;
+}
+$('rLicence').addEventListener('change', montrerPhoto);
+$('retirerPhoto').addEventListener('click', () => { photoDuFormulaire = null; $('rPhoto').value = ''; montrerPhoto(); });
+
+/** Réduit une image et la refait en JPEG : ses métadonnées, dont la position GPS, n'y sont plus. */
+async function réduire(fichier) {
+  const adresse = URL.createObjectURL(fichier);
+  try {
+    const image = new Image();
+    image.src = adresse;
+    try { await image.decode(); } catch { throw new Error('Ce navigateur ne sait pas lire cette image. Exportez-la en JPEG, ou essayez avec Safari pour une photo HEIC.'); }
+    const échelle = Math.min(1, LARGEUR_MAX / image.naturalWidth, HAUTEUR_MAX / image.naturalHeight);
+    const toile = document.createElement('canvas');
+    toile.width = Math.max(1, Math.round(image.naturalWidth * échelle));
+    toile.height = Math.max(1, Math.round(image.naturalHeight * échelle));
+    const dessin = toile.getContext('2d');
+    dessin.fillStyle = '#fff';
+    dessin.fillRect(0, 0, toile.width, toile.height);
+    dessin.imageSmoothingQuality = 'high';
+    dessin.drawImage(image, 0, 0, toile.width, toile.height);
+    const blob = await new Promise((fini) => toile.toBlob(fini, 'image/jpeg', 0.82));
+    if (blob === null) throw new Error('La photo n’a pas pu être réduite.');
+    return blob;
+  } finally {
+    URL.revokeObjectURL(adresse);
+  }
+}
+
+$('rPhoto').addEventListener('change', async () => {
+  const fichier = $('rPhoto').files[0];
+  if (fichier === undefined) return;
+  $('erreurRecette').textContent = '';
+  $('validerRecette').disabled = true;
+  const pour = recetteÉditée;
+  try {
+    const blob = await réduire(fichier);
+    const octets = new Uint8Array(await blob.arrayBuffer());
+    const empreinte = new Uint8Array(await crypto.subtle.digest('SHA-256', octets));
+    const marque = [...empreinte.subarray(0, 4)].map((o) => o.toString(16).padStart(2, '0')).join('');
+    // Le formulaire a pu changer de recette pendant la réduction.
+    if (pour !== recetteÉditée || $('blocRecette').hidden) return;
+    photoDuFormulaire = { fichier: null, marque, octets, adresse: URL.createObjectURL(blob) };
+    // Une autre photo, un autre crédit.
+    $('rLicence').value = MA_PHOTO;
+    $('rAuteur').value = '';
+    $('rSource').value = '';
+    montrerPhoto();
+  } catch (e) {
+    $('rPhoto').value = '';
+    $('erreurRecette').textContent = messageDe(e);
+  } finally {
+    $('validerRecette').disabled = false;
+  }
+});
+
+/** « Crème brûlée à l'œuf » → `creme-brulee-a-l-oeuf`, numéroté s'il est déjà pris. */
+function identifiantPour(titre, existants, défaut) {
+  const base = titre.toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '') || défaut;
+  let id = base;
+  for (let n = 2; existants.some((e) => e.id === id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+const enLignes = (texte, puce) => texte.split('\n').map((l) => l.trim().replace(puce, '').trim()).filter((l) => l !== '');
+const nombre = (id) => ($(id).value.trim() === '' ? null : Number($(id).value));
+
+$('formulaireRecette').addEventListener('submit', (évènement) => {
+  évènement.preventDefault();
+  const titre = $('rTitre').value.trim();
+  const mienne = $('rLicence').value === MA_PHOTO;
+  const auteur = mienne ? '' : $('rAuteur').value.trim();
+  const source = mienne ? '' : $('rSource').value.trim();
+  const r = {
+    id: recetteÉditée?.id ?? identifiantPour(titre, recettes, 'recette'),
+    titre,
+    categorie: $('rCatégorie').value,
+    portions: nombre('rPortions'),
+    preparation: nombre('rPréparation'),
+    cuisson: nombre('rCuisson'),
+    arrivee: $('rArrivée').value,
+    ingredients: enLignes($('rIngrédients').value, /^[-–•*]\s*/),
+    etapes: enLignes($('rÉtapes').value, /^(?:[-–•*]\s*|\d{1,2}\s*[.)]\s+)/),
+    photo: null,
+    affichee: $('rAffichée').checked,
+  };
+  const erreur = titre === '' ? 'Il manque le titre.'
+    : recettes.some((autre) => autre !== recetteÉditée && autre.titre.toLowerCase() === titre.toLowerCase()) ? 'Une autre recette porte déjà ce titre.'
+    : !dateValide(r.arrivee) ? 'Il manque la date d’arrivée.'
+    : !entierPositif(r.portions, 1) ? 'Indiquez le nombre de portions (1 ou plus).'
+    : !entierPositif(r.preparation, 0) ? 'Indiquez le temps de préparation, en minutes.'
+    : $('rCuisson').validity.badInput || (r.cuisson !== null && !entierPositif(r.cuisson, 0)) ? 'La cuisson est un nombre de minutes, ou reste vide.'
+    : r.ingredients.length === 0 ? 'Il manque les ingrédients.'
+    : r.etapes.length === 0 ? 'Il manque les étapes.'
+    : photoDuFormulaire === null || mienne ? null
+    : auteur === '' && $('rLicence').value.startsWith('CC BY') ? 'Une photo CC BY doit citer son auteur.'
+    : !adresseWeb(source) ? 'Indiquez la page d’origine de la photo (https://…).'
+    : null;
+  if (erreur !== null) { $('erreurRecette').textContent = erreur; return; }
+
+  if (photoDuFormulaire !== null) {
+    let fichier = photoDuFormulaire.fichier;
+    if (fichier === null) {
+      fichier = `${DOSSIER_PHOTOS}/${r.id}-${photoDuFormulaire.marque}.jpg`;
+      photosNeuves.set(fichier, { octets: photoDuFormulaire.octets, adresse: photoDuFormulaire.adresse });
+    }
+    r.photo = { fichier, auteur: auteur === '' ? null : auteur, licence: $('rLicence').value, source: source === '' ? null : source };
+  }
+  if (recetteÉditée === null) recettes.push(r); else recettes[recettes.indexOf(recetteÉditée)] = r;
+  finirLaRecette();
+  marquerRecettes(true);
+  afficherRecettes();
+  $('panneauRecettes').scrollIntoView({ behavior: 'smooth' });
+});
+
+// ═══════════════════ Onglet Semaines toutes prêtes ═══════════════════
+
+const FICHIER_SEMAINES = 'semaines.json';
+
+let semaines = [];
+let shaSemaines = null;
+let semainesModifiées = false;
+/** La semaine en cours de modification, ou `null` pour une nouvelle. */
+let semaineÉditée = null;
+/** Les identifiants des recettes choisies dans le formulaire, dans l'ordre. */
+let choisies = [];
+
+function semaineValide(s) {
+  return s !== null && typeof s === 'object' && typeof s.id === 'string' && /^[a-z0-9-]+$/.test(s.id)
+    && typeof s.titre === 'string' && s.titre.trim() !== '' && typeof s.detail === 'string' && s.detail.trim() !== ''
+    && lignesPleines(s.recettes) && new Set(s.recettes).size === s.recettes.length && typeof s.affichee === 'boolean';
+}
+
+const direSemaines = (texte, genre) => dire(texte, genre, 'étatSemaines');
+const recetteParId = (id) => recettes.find((r) => r.id === id) ?? null;
+const photoDeRecette = (r) => (r === null || r.photo === null ? null : adresseDePhoto(r.photo.fichier));
+
+function marquerSemaines(valeur) {
+  semainesModifiées = valeur;
+  réglerLesBoutons();
+  if (valeur) direSemaines('Changements à publier.');
+}
+
+async function chargerSemaines() {
+  if ((semainesModifiées || !$('blocSemaine').hidden) && !confirm('Des changements ne sont pas publiés. Recharger quand même ?')) return;
+  direSemaines('Lecture du fichier…');
+  try {
+    const lu = await lireFichier(FICHIER_SEMAINES);
+    finirLaSemaine();
+    if (lu === null) {
+      semaines = []; shaSemaines = null; marquerSemaines(false); afficherSemaines();
+      direSemaines('Pas encore de semaines.json dans le dépôt : la première publication le créera.', 'ok');
+      return;
+    }
+    const brutes = Array.isArray(lu.contenu.semaines) ? lu.contenu.semaines : [];
+    semaines = brutes.filter(semaineValide);
+    shaSemaines = lu.sha;
+    marquerSemaines(false);
+    afficherSemaines();
+    const abîmées = brutes.length - semaines.length;
+    if (abîmées > 0) direSemaines(`${pluriel(abîmées, 'semaine')} illisible${abîmées > 1 ? 's' : ''} dans le fichier : la prochaine publication les retirera.`, 'erreur');
+    else direSemaines(`${pluriel(semaines.length, 'semaine')}, à jour.`, 'ok');
+  } catch (e) {
+    direSemaines(messageDe(e), 'erreur');
+  }
+}
+
+async function publierSemaines() {
+  if (!$('blocSemaine').hidden && !confirm('La semaine ouverte dans le formulaire n’est pas enregistrée : elle ne sera pas publiée. Continuer ?')) return;
+  if (idsEnLigne === null) { direSemaines('Les recettes n’ont pas pu être lues : rechargez-les dans l’onglet Recettes avant de publier.', 'erreur'); return; }
+  // Une semaine ne part jamais avec une recette que le site n'a pas encore.
+  const absentes = [...new Set(semaines.flatMap((s) => s.recettes))].filter((id) => !idsEnLigne.has(id));
+  if (absentes.length > 0) {
+    direSemaines(`Pas encore en ligne : ${absentes.map((id) => recetteParId(id)?.titre ?? id).join(', ')}. Publiez d’abord l’onglet Recettes, ou enlevez-les des semaines.`, 'erreur');
+    return;
+  }
+  commencerLaPublication();
+  direSemaines('Publication…');
+  const àPublier = JSON.stringify(semaines);
+  const corps = { message: 'Semaines toutes prêtes : mise à jour depuis la page de gestion', content: octetsVersBase64(enJSON({ version: 1, semaines })), branch: BRANCHE };
+  if (shaSemaines !== null) corps.sha = shaSemaines;
+  try {
+    shaSemaines = (await appeler(`/contents/${FICHIER_SEMAINES}`, { méthode: 'PUT', corps })).content.sha;
+    // Un changement fait pendant l'envoi reste à publier.
+    marquerSemaines(JSON.stringify(semaines) !== àPublier);
+    if (!semainesModifiées) direSemaines('Publié. Le site sert les semaines d’ici une minute environ.', 'ok');
+  } catch (e) {
+    direSemaines(messageDe(e), 'erreur');
+  } finally {
+    finirLaPublication();
+  }
+}
+
+$('rechargerSemaines').addEventListener('click', () => void chargerSemaines());
+$('publierSemaines').addEventListener('click', () => void publierSemaines());
+
+function afficherSemaines() {
+  const liste = $('listeSemaines');
+  liste.replaceChildren();
+  if (semaines.length === 0) liste.append(ensembleVide('Aucune semaine.'));
+  semaines.forEach((s, rang) => {
+    const détail = [`${s.detail} · ${s.recettes.map((id) => recetteParId(id)?.titre ?? id).join(', ')}`];
+    const masquées = s.recettes.filter((id) => recetteParId(id)?.affichee === false).length;
+    const introuvables = idsEnLigne === null ? 0 : s.recettes.filter((id) => recetteParId(id) === null).length;
+    for (const [n, mot] of [[masquées, 'masquée'], [introuvables, 'introuvable']]) {
+      if (n === 0) continue;
+      const alerte = document.createElement('span');
+      alerte.className = 'alerte';
+      alerte.textContent = ` · ${pluriel(n, 'recette')} ${mot}${n > 1 ? 's' : ''}`;
+      détail.push(alerte);
+    }
+    const monter = bouton('↑', `Monter ${s.titre}`, () => déplacerSemaine(rang, -1));
+    monter.disabled = rang === 0;
+    const descendre = bouton('↓', `Descendre ${s.titre}`, () => déplacerSemaine(rang, 1));
+    descendre.disabled = rang === semaines.length - 1;
+    liste.append(rangée({
+      affichee: s.affichee,
+      titre: s.titre,
+      image: photoDeRecette(recetteParId(s.recettes[0])),
+      détail,
+      cocher: (valeur) => { s.affichee = valeur; marquerSemaines(true); afficherSemaines(); },
+      actions: [monter, descendre, bouton('Modifier', `Modifier ${s.titre}`, () => ouvrirLaSemaine(s)), bouton('Retirer', `Retirer ${s.titre}`, () => retirerSemaine(s), 'petit danger')],
+    }));
+  });
+  if (!$('blocSemaine').hidden) afficherLeChoix();
+}
+
+function déplacerSemaine(rang, sens) {
+  const vers = rang + sens;
+  if (vers < 0 || vers >= semaines.length) return;
+  [semaines[rang], semaines[vers]] = [semaines[vers], semaines[rang]];
+  marquerSemaines(true);
+  afficherSemaines();
+}
+
+function retirerSemaine(s) {
+  if (!confirm(`Retirer « ${s.titre} » ? Ses recettes restent au catalogue. Pour la cacher sans la perdre, décochez-la.`)) return;
+  semaines = semaines.filter((autre) => autre !== s);
+  if (semaineÉditée === s) finirLaSemaine();
+  marquerSemaines(true);
+  afficherSemaines();
+}
+
+// ——— Le formulaire d'une semaine ———
+
+function finirLaSemaine() {
+  semaineÉditée = null;
+  choisies = [];
+  $('formulaireSemaine').reset();
+  $('erreurSemaine').textContent = '';
+  $('blocSemaine').hidden = true;
+}
+
+function ouvrirLaSemaine(s) {
+  if (!$('blocSemaine').hidden && semaineÉditée !== s && !confirm('Abandonner la semaine ouverte dans le formulaire ?')) return;
+  finirLaSemaine();
+  semaineÉditée = s;
+  if (s !== null) {
+    $('sTitre').value = s.titre;
+    $('sDétail').value = s.detail;
+    $('sAffichée').checked = s.affichee;
+    choisies = [...s.recettes];
+  }
+  $('titreSemaine').textContent = s === null ? 'Nouvelle semaine' : `Modifier « ${s.titre} »`;
+  $('validerSemaine').textContent = s === null ? 'Ajouter' : 'Enregistrer';
+  afficherLeChoix();
+  $('blocSemaine').hidden = false;
+  $('blocSemaine').scrollIntoView({ behavior: 'smooth' });
+  $('sTitre').focus({ preventScroll: true });
+}
+
+$('nouvelleSemaine').addEventListener('click', () => ouvrirLaSemaine(null));
+$('annulerSemaine').addEventListener('click', finirLaSemaine);
+
+/** Les recettes choisies, dans l'ordre, et celles qu'on peut encore ajouter, par catégorie. */
+function afficherLeChoix() {
+  const liste = $('sRecettes');
+  liste.replaceChildren();
+  if (choisies.length === 0) liste.append(ensembleVide('Aucune recette choisie. La première donnera sa photo à la carte.'));
+  choisies.forEach((id, rang) => {
+    const r = recetteParId(id);
+    const titre = r?.titre ?? id;
+    const li = document.createElement('li');
+    li.className = 'choisie';
+    const vignette = document.createElement(photoDeRecette(r) === null ? 'div' : 'img');
+    if (photoDeRecette(r) !== null) { vignette.alt = ''; vignette.src = photoDeRecette(r); }
+    vignette.className = 'vignette';
+    const textes = document.createElement('div');
+    textes.className = 'textes';
+    const nom = document.createElement('span');
+    nom.className = 'titre';
+    nom.textContent = titre;
+    const précision = document.createElement('span');
+    précision.className = r === null ? 'detail alerte' : 'detail';
+    précision.textContent = r === null ? 'Introuvable dans les recettes' : `${CATÉGORIES[r.categorie]}${r.affichee ? '' : ' · masquée'}${rang === 0 ? ' · photo de la carte' : ''}`;
+    textes.append(nom, précision);
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const échanger = (vers) => { [choisies[rang], choisies[vers]] = [choisies[vers], choisies[rang]]; afficherLeChoix(); };
+    const monter = bouton('↑', `Monter ${titre} dans la semaine`, () => échanger(rang - 1));
+    monter.disabled = rang === 0;
+    const descendre = bouton('↓', `Descendre ${titre} dans la semaine`, () => échanger(rang + 1));
+    descendre.disabled = rang === choisies.length - 1;
+    actions.append(monter, descendre, bouton('Enlever', `Enlever ${titre} de la semaine`, () => { choisies.splice(rang, 1); afficherLeChoix(); }, 'petit danger'));
+    li.append(vignette, textes, actions);
+    liste.append(li);
+  });
+
+  const ajout = $('sAjout');
+  ajout.replaceChildren(new Option('Choisir…', ''));
+  for (const [clé, libellé] of Object.entries(CATÉGORIES)) {
+    const groupe = document.createElement('optgroup');
+    groupe.label = libellé;
+    recettes.filter((r) => r.categorie === clé && !choisies.includes(r.id))
+      .sort((a, b) => a.titre.localeCompare(b.titre, 'fr'))
+      .forEach((r) => groupe.append(new Option(r.affichee ? r.titre : `${r.titre} (masquée)`, r.id)));
+    if (groupe.childElementCount > 0) ajout.append(groupe);
+  }
+}
+
+$('sAjout').addEventListener('change', () => {
+  const id = $('sAjout').value;
+  if (id === '') return;
+  choisies.push(id);
+  $('erreurSemaine').textContent = '';
+  afficherLeChoix();
+});
+
+$('formulaireSemaine').addEventListener('submit', (évènement) => {
+  évènement.preventDefault();
+  const titre = $('sTitre').value.trim();
+  const s = {
+    id: semaineÉditée?.id ?? identifiantPour(titre, semaines, 'semaine'),
+    titre,
+    detail: $('sDétail').value.trim(),
+    recettes: [...choisies],
+    affichee: $('sAffichée').checked,
+  };
+  const erreur = titre === '' ? 'Il manque le titre.'
+    : semaines.some((autre) => autre !== semaineÉditée && autre.titre.toLowerCase() === titre.toLowerCase()) ? 'Une autre semaine porte déjà ce titre.'
+    : s.detail === '' ? 'Il manque le détail.'
+    : s.recettes.length === 0 ? 'Choisissez au moins une recette.'
+    : s.recettes.some((id) => recetteParId(id) === null) ? 'Une recette choisie n’existe plus : enlevez-la.'
+    : null;
+  if (erreur !== null) { $('erreurSemaine').textContent = erreur; return; }
+  if (semaineÉditée === null) semaines.push(s); else semaines[semaines.indexOf(semaineÉditée)] = s;
+  finirLaSemaine();
+  marquerSemaines(true);
+  afficherSemaines();
+  $('panneauSemaines').scrollIntoView({ behavior: 'smooth' });
+});
+
+// ——— L'ouverture ———
+
+window.addEventListener('beforeunload', (évènement) => {
+  if (modifiée || recettesModifiées || semainesModifiées || !$('blocRecette').hidden || !$('blocSemaine').hidden) évènement.preventDefault();
+});
+
+choisirOnglet(Math.max(0, ONGLETS.findIndex(([, , ancre]) => ancre === location.hash)), false);
+montrerAccès();
+if (!window.isSecureContext || !crypto.subtle) dire('Ouvrez cette page en https:// : le chiffrement n’y est pas disponible autrement.', 'erreur', 'étatAccès');
 </script>
 </body>
 </html>
