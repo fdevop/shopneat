@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<!-- La page ne parle qu'à l'API GitHub : le jeton ne peut pas partir ailleurs par une requête. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: http: blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<!-- La page ne parle qu'à GitHub et aux banques de photos : aucune requête ne part ailleurs. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: http: blob: data:; connect-src https://api.github.com https://www.wikidata.org https://query.wikidata.org https://commons.wikimedia.org https://api.openverse.org https://api.pexels.com https://pixabay.com; base-uri 'none'; form-action 'none'">
 <title>ShopNeat</title>
 <style>
   :root {
@@ -28,6 +28,7 @@
   h1 span { color: var(--accent); }
   h2 { font-size: 17px; margin: 0 0 10px; }
   p { margin: 0; }
+  a { color: var(--accent); }
   .sous { color: var(--texte2); }
   .petitTexte { font-size: 14px; }
   .carte { background: var(--carte); border-radius: 20px; padding: 18px; box-shadow: 0 0 0 1px var(--filet); }
@@ -41,7 +42,7 @@
   }
   textarea { resize: vertical; line-height: 1.5; }
   .masque { -webkit-text-security: disc; }
-  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .grille .large { grid-column: 1 / -1; }
   .trois { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: end; }
   button { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 10px 16px; cursor: pointer; background: var(--lavande); color: var(--encre); }
@@ -75,12 +76,39 @@
   legend { font-size: 14px; font-weight: 600; padding: 0 6px; }
   .apercu { width: 100%; max-width: 240px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: var(--lavande); display: block; }
   .invisible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 10px; }
+  .groupe { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; margin-bottom: 12px; border-radius: 16px; background: var(--fond); }
+  .groupe select { width: auto; flex: 0 1 190px; padding: 6px 10px; font-size: 14px; }
+  li.entree.choisieEnGroupe { box-shadow: 0 0 0 2px var(--accent); }
+  #blocRangement ol { display: grid; gap: 10px; list-style: none; padding: 0; color: inherit; }
+  li.rangement { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  li.rangement input { flex: 1 1 100px; width: auto; padding: 8px 10px; }
+  li.rangement select { flex: 0 1 185px; width: auto; padding: 8px 6px; font-size: 14px; }
+  li.rangement .detail { flex: 0 0 auto; }
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin: 6px 0 14px; }
+  .photos button { display: grid; gap: 4px; align-content: start; padding: 0 0 8px; border-radius: 12px; overflow: hidden; background: var(--carte); box-shadow: 0 0 0 1px var(--filet); text-align: left; font-weight: 400; font-size: 12px; line-height: 1.3; }
+  .photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--lavande); display: block; }
+  .photos span { padding: 0 8px; overflow-wrap: anywhere; color: var(--texte2); }
+  dialog { max-width: 620px; width: calc(100% - 32px); max-height: 85vh; overflow-y: auto; border: 0; border-radius: 20px; padding: 20px; background: var(--carte); color: var(--encre); }
+  dialog::backdrop { background: rgb(20 14 34 / 0.55); }
+  .aide-texte { display: grid; gap: 8px; font-size: 15px; }
+  .aide-texte h3 { font-size: 15px; margin: 10px 0 0; color: var(--accent); }
+  .aide-texte ul, .aide-texte ol { display: grid; gap: 4px; margin: 0; padding-left: 20px; }
+  .aide-texte ul { list-style: disc; }
+  .aide-texte ol { list-style: decimal; }
+  .défile { max-height: 60vh; overflow-y: auto; padding: 1px; overscroll-behavior: contain; }
+  li.àImporter { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start; padding: 10px; border-radius: 16px; box-shadow: 0 0 0 1px var(--filet); }
+  li.àImporter.impossible { opacity: 0.6; }
+  li.àImporter label { font-size: 16px; cursor: pointer; }
+  li.àImporter details { grid-column: 2; font-size: 14px; }
+  li.àImporter details[open] > summary { margin-bottom: 6px; }
+  li.àImporter ul { margin: 0 0 8px; padding-left: 18px; }
   li.choisie { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; }
   li.choisie .vignette { width: 48px; height: 48px; }
   .alerte { color: var(--danger); }
   [hidden] { display: none !important; }
   @media (max-width: 560px) {
-    .grille { grid-template-columns: 1fr; }
+    .grille { grid-template-columns: minmax(0, 1fr); }
     li.entree { grid-template-columns: auto 48px 1fr; }
     .vignette { width: 48px; height: 48px; }
     .onglets { border-radius: 24px; }
@@ -224,12 +252,103 @@
           <h2 style="margin:0">Les recettes</h2>
           <div class="ligne">
             <button id="nouvelleRecette" class="petit">Nouvelle recette</button>
+            <button id="importerRecettes" class="petit">Importer</button>
+            <input type="file" id="fichierImport" accept=".json,application/json" hidden>
             <button id="rechargerRecettes" class="petit">Recharger</button>
             <button id="publierRecettes" class="principal" disabled>Publier</button>
           </div>
         </div>
         <p class="etat" id="étatRecettes" role="status"></p>
+        <div class="filtres">
+          <label>Chercher
+            <input type="search" id="fTexte" placeholder="Un titre, un ingrédient…" autocomplete="off">
+          </label>
+          <label>Collection
+            <select id="fCollection"></select>
+          </label>
+          <label>Catégorie
+            <select id="fCatégorie"></select>
+          </label>
+          <label>État
+            <select id="fÉtat">
+              <option value="">Tous</option>
+              <option value="affichee">Paraît dans l'app</option>
+              <option value="masquee">Masquée</option>
+              <option value="sans-photo">Sans photo</option>
+            </select>
+          </label>
+        </div>
+        <div class="ligne entreDeux" style="margin:12px 0">
+          <p class="sous petitTexte" id="nombreRecettes"></p>
+          <button id="choisirPlusieurs" class="petit" aria-pressed="false">Choisir plusieurs</button>
+        </div>
+        <div class="groupe" id="barreGroupe" hidden>
+          <div class="ligne">
+            <button id="toutChoisir" class="petit"></button>
+            <span class="petitTexte" id="nombreChoisies" role="status"></span>
+          </div>
+          <div class="ligne">
+            <button id="gAfficher" class="petit">Faire paraître</button>
+            <button id="gMasquer" class="petit">Masquer</button>
+            <select id="gCollection" aria-label="Ranger les recettes choisies dans une collection"></select>
+            <select id="gCatégorie" aria-label="Changer la catégorie des recettes choisies"></select>
+            <button id="gRetirer" class="petit danger">Retirer</button>
+          </div>
+        </div>
         <ol id="listeRecettes"></ol>
+        <div class="ligne" style="justify-content:center; margin-top:12px">
+          <button id="suiteRecettes" class="petit" hidden></button>
+        </div>
+      </section>
+
+      <details class="carte" id="blocRangement">
+        <summary>Collections et catégories</summary>
+        <div class="panneau">
+          <section>
+            <h2>Collections</h2>
+            <p class="sous petitTexte" style="margin-bottom:10px">Pour ranger les recettes par provenance ou par thème. Une recette est dans une collection au plus. Retirer une collection garde ses recettes.</p>
+            <ol id="listeCollections"></ol>
+            <form class="ligne" id="ajoutCollection" novalidate style="margin-top:10px">
+              <input type="text" id="nouvelleCollection" aria-label="Nom de la nouvelle collection" placeholder="Nouvelle collection" style="flex:1 1 180px; width:auto">
+              <button type="submit" class="petit">Ajouter</button>
+            </form>
+          </section>
+          <section>
+            <h2>Catégories</h2>
+            <p class="sous petitTexte" style="margin-bottom:10px">Le premier nom se lit sur une recette (« Plat »), le second sur le filtre qui les rassemble (« Plats »). Le choix qui suit dit à l'app quelle place prend la recette au semainier. Une catégorie ne se retire que si aucune recette ne l'utilise.</p>
+            <ol id="listeCatégories"></ol>
+            <form class="ligne" id="ajoutCatégorie" novalidate style="margin-top:10px">
+              <input type="text" id="nouvelleCatégorie" aria-label="Nom de la nouvelle catégorie, au singulier" placeholder="Cocktail" style="flex:1 1 120px; width:auto">
+              <input type="text" id="nouvelleCatégoriePluriel" aria-label="Nom de la nouvelle catégorie, au pluriel" placeholder="Cocktails" style="flex:1 1 120px; width:auto">
+              <select id="nouvellePlace" aria-label="Place de la nouvelle catégorie au semainier" style="flex:1 1 150px; width:auto"></select>
+              <button type="submit" class="petit">Ajouter</button>
+            </form>
+          </section>
+          <p class="etat erreur" id="erreurRangement" role="alert"></p>
+        </div>
+      </details>
+
+      <section class="carte" id="blocImport" hidden>
+        <h2 id="titreImport">Importer des recettes</h2>
+        <p class="sous petitTexte" id="résuméImport" style="margin-bottom:12px"></p>
+        <div class="grille" style="margin-bottom:12px">
+          <label>Chercher
+            <input type="search" id="chercherImport" placeholder="Un titre, un ingrédient…" autocomplete="off">
+          </label>
+          <label>Rubrique
+            <select id="rubriqueImport"></select>
+          </label>
+        </div>
+        <div class="ligne" style="margin-bottom:10px"><button id="toutImporter" class="petit"></button></div>
+        <ol id="listeImport" class="défile"></ol>
+        <label style="margin-top:14px"><span>Ranger dans la collection <span class="aide">(créée si elle n'existe pas ; vide pour aucune)</span></span>
+          <input type="text" id="collectionImport" list="nomsCollections" autocomplete="off">
+          <datalist id="nomsCollections"></datalist>
+        </label>
+        <div class="ligne" style="margin-top:14px">
+          <button class="principal" id="validerImport" disabled>Ajouter</button>
+          <button id="annulerImport">Annuler</button>
+        </div>
       </section>
 
       <section class="carte" id="blocRecette" hidden>
@@ -239,15 +358,12 @@
             <input type="text" id="rTitre" required>
           </label>
           <label>Catégorie
-            <select id="rCatégorie">
-              <option value="petit-dej">Petit-déj</option>
-              <option value="entree">Entrée</option>
-              <option value="plat" selected>Plat</option>
-              <option value="dessert">Dessert</option>
-              <option value="gouter">Goûter</option>
-            </select>
+            <select id="rCatégorie"></select>
           </label>
-          <label>Date d'arrivée
+          <label>Collection
+            <select id="rCollection"></select>
+          </label>
+          <label class="large">Date d'arrivée
             <input type="date" id="rArrivée" required>
           </label>
           <div class="trois large">
@@ -261,7 +377,7 @@
               <input type="number" id="rCuisson" min="0" step="1" inputmode="numeric" placeholder="Sans">
             </label>
           </div>
-          <label class="large"><span>Ingrédients <span class="aide">(un par ligne)</span></span>
+          <label class="large"><span>Ingrédients <span class="aide">(un par ligne ; « Pour la sauce : » commence une partie)</span></span>
             <textarea id="rIngrédients" rows="8" placeholder="250 g de lentilles vertes&#10;2 carottes&#10;3 c. à soupe d’huile d’olive&#10;sel&#10;poivre"></textarea>
           </label>
           <p class="etat large" id="conseilIngrédients" role="status" hidden>Écrivez « sel » et « poivre » sur deux lignes : ensemble, le poivre disparaît de la liste de courses.</p>
@@ -269,10 +385,73 @@
             <textarea id="rÉtapes" rows="8"></textarea>
           </label>
           <fieldset class="large grille">
+            <legend>Texte de la recette</legend>
+            <label class="large">Origine
+              <select id="rOrigine">
+                <option value="shopneat">Rédigé pour ShopNeat</option>
+                <option value="source">Repris d'une source libre, à créditer</option>
+              </select>
+            </label>
+            <div class="large grille" id="créditTexte" hidden>
+              <label class="large">Auteur à citer
+                <input type="text" id="tAuteur" placeholder="METRO France (metro.fr)">
+              </label>
+              <label>Licence
+                <select id="tLicence">
+                  <option>Licence Ouverte 2.0</option>
+                  <option>CC BY 4.0</option>
+                  <option>CC0</option>
+                  <option>Domaine public</option>
+                </select>
+              </label>
+              <label><span>Mise à jour des données <span class="aide">(facultatif)</span></span>
+                <input type="date" id="tDate">
+              </label>
+              <label class="large">Page d'origine
+                <input type="url" id="tAdresse" placeholder="https://…">
+              </label>
+              <label class="ligne large" style="font-weight:400">
+                <input type="checkbox" id="tAdapté" class="coche"> Texte adapté par ShopNeat
+              </label>
+              <p class="sous petitTexte large" id="conseilLicenceTexte" role="status"></p>
+              <div class="large"><button type="button" class="petit aideLicences">Aide sur les licences</button></div>
+            </div>
+          </fieldset>
+          <fieldset class="large grille">
             <legend>Photo (facultative)</legend>
             <div class="large" id="blocAperçu" hidden>
               <img id="aperçu" class="apercu" alt="Photo de la recette">
               <button type="button" class="danger petit" id="retirerPhoto">Retirer la photo</button>
+            </div>
+            <div class="ligne large" id="barrePhoto"><button type="button" class="petit" id="chercherPhoto" aria-expanded="false">Chercher une photo libre</button><button type="button" class="petit aideLicences">Aide sur les licences</button></div>
+            <div class="large groupe" id="blocPhotos" hidden>
+              <div class="ligne">
+                <input type="search" id="pTexte" aria-label="Que cherche-t-on en photo ?" autocomplete="off" style="flex:1 1 200px; width:auto">
+                <button type="button" class="petit principal" id="pLancer">Chercher</button>
+              </div>
+              <p class="etat" id="étatPhotos" role="status"></p>
+              <div id="résultatsPhotos"></div>
+              <div>
+                <p class="petitTexte" style="margin-bottom:6px"><strong>À chercher sur leur site</strong> : ces banques ne se laissent pas interroger d'ici. Ouvrez la recherche, téléchargez la photo, puis choisissez le fichier plus bas.</p>
+                <div class="ligne" id="liensPhotos"></div>
+              </div>
+              <details id="blocClés">
+                <summary class="petitTexte">Clés Pexels et Pixabay</summary>
+                <p class="sous petitTexte" style="margin-bottom:8px">Gratuites, à demander sur <a href="https://www.pexels.com/api/" target="_blank" rel="noopener noreferrer">pexels.com/api</a> et <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener noreferrer">pixabay.com/api/docs</a>. Elles sont chiffrées dans ce navigateur avec le jeton, jamais publiées.</p>
+                <div class="grille">
+                  <label>Clé Pexels
+                    <input type="text" id="cléPexels" class="masque" autocomplete="off" autocapitalize="off" spellcheck="false">
+                  </label>
+                  <label>Clé Pixabay
+                    <input type="text" id="cléPixabay" class="masque" autocomplete="off" autocapitalize="off" spellcheck="false">
+                  </label>
+                  <div class="ligne large">
+                    <button type="button" class="petit" id="garderClés">Enregistrer les clés</button>
+                    <button type="button" class="petit danger" id="effacerClés">Effacer</button>
+                    <span class="petitTexte" id="étatClés" role="status"></span>
+                  </div>
+                </div>
+              </details>
             </div>
             <label class="large"><span>Fichier <span class="aide">(réduit à 800 px, sans sa position GPS)</span></span>
               <input type="file" id="rPhoto" accept="image/*">
@@ -287,6 +466,12 @@
                   <option>CC BY 2.5</option>
                   <option>CC BY 3.0</option>
                   <option>CC BY 4.0</option>
+                  <option>Licence Pexels</option>
+                  <option>Licence Pixabay</option>
+                  <option>Licence Unsplash</option>
+                  <option>Licence Foodiesfeed</option>
+                  <option>Licence Burst</option>
+                  <option>Licence Kaboompics</option>
                 </select>
               </label>
               <label id="blocAuteur">Auteur
@@ -295,6 +480,7 @@
               <label class="large" id="blocSource">Page d'origine
                 <input type="url" id="rSource" placeholder="https://commons.wikimedia.org/…">
               </label>
+              <p class="sous petitTexte large" id="conseilLicencePhoto" role="status"></p>
             </div>
           </fieldset>
           <label class="ligne large" style="font-weight:400">
@@ -303,6 +489,7 @@
           <p class="etat erreur large" id="erreurRecette" role="alert"></p>
           <div class="ligne large">
             <button type="submit" class="principal" id="validerRecette">Ajouter</button>
+            <button type="submit" id="validerSuivante" hidden>Enregistrer, puis la suivante sans photo</button>
             <button type="button" id="annulerRecette">Annuler</button>
           </div>
         </form>
@@ -360,6 +547,49 @@
   </div>
 </main>
 
+<dialog id="aideLicences" aria-labelledby="titreAide">
+  <div class="ligne entreDeux" style="margin-bottom:12px">
+    <h2 id="titreAide" style="margin:0">Les licences</h2>
+    <button type="button" class="petit" id="fermerAide">Fermer</button>
+  </div>
+  <div class="aide-texte">
+    <h3>Libres, sans condition</h3>
+    <p><strong>CC0</strong> et <strong>Domaine public</strong> : vous pouvez tout faire, sans citer personne. Gardez quand même l'auteur et la page d'origine : c'est votre preuve.</p>
+
+    <h3>Libres, à créditer</h3>
+    <p><strong>CC BY</strong> (2.0 à 4.0) : usage commercial permis. Il faut citer l'auteur, la licence et la page d'origine, et signaler une modification.</p>
+    <p><strong>Licence Ouverte 2.0</strong> (METRO, data.gouv.fr) : usage commercial permis. Il faut citer la source et la date de mise à jour des données, sans laisser croire que la source soutient l'app.</p>
+
+    <h3>Avec précaution</h3>
+    <p><strong>CC BY-SA</strong> : comme CC BY, et toute version modifiée doit rester sous la même licence. Prenez ces photos sans les retoucher. N'utilisez pas cette licence pour le texte d'une recette : votre version devrait être partagée de la même façon.</p>
+    <p><strong>Pexels, Pixabay, Unsplash, Foodiesfeed, Burst, Kaboompics</strong> : usage commercial permis, crédit facultatif mais apprécié. Il est interdit de revendre la photo telle quelle ou d'en faire une banque d'images. Vérifiez chaque photo :</p>
+    <ul>
+      <li>pas de marque, de logo ni d'emballage visible ;</li>
+      <li>pas de personne reconnaissable ;</li>
+      <li>sur Kaboompics, pas de photo « Editorial Use Only » ;</li>
+      <li>sur Foodiesfeed, certaines images sont faites par IA : le plat peut ne pas ressembler à la recette.</li>
+    </ul>
+
+    <h3>À ne pas utiliser</h3>
+    <ul>
+      <li><strong>NC</strong> (pas d'usage commercial) : l'app est destinée à la vente.</li>
+      <li><strong>ND</strong> (pas de modification) : ni recadrage, ni adaptation.</li>
+      <li><strong>Aucune licence indiquée</strong>, ou « tous droits réservés » : il faut l'accord écrit de l'auteur, même si la page est publique.</li>
+      <li><strong>Les photos de metro.fr</strong> : la licence de METRO ne couvre que les textes du fichier.</li>
+    </ul>
+
+    <h3>Comment respecter les conditions</h3>
+    <ol>
+      <li>Remplissez l'auteur, la licence et la page d'origine. La recherche de photos et l'import METRO le font pour vous ; relisez-les.</li>
+      <li>Si vous retouchez ou recadrez une photo, ajoutez-le après l'auteur : « Anne B (recadrée) ». La réduction faite par cette page n'a pas à être signalée.</li>
+      <li>Si vous changez le texte d'une recette, cochez « Texte adapté par ShopNeat ».</li>
+      <li>Ne retirez pas un crédit exigé. L'app montre déjà celui des photos ; celui des textes reste à ajouter avant d'y faire paraître les recettes METRO.</li>
+      <li>En cas de doute, choisissez une autre photo.</li>
+    </ol>
+    <p class="sous petitTexte">Ce résumé ne remplace pas les licences elles-mêmes, ni l'avis d'un avocat avant la mise en vente.</p>
+  </div>
+</dialog>
+
 <script>
 'use strict';
 /*
@@ -372,14 +602,25 @@
  *
  * — `recettes.json`, onglet « Recettes » (décision du 20/12/2026), mêmes champs
  *   que `RecetteDuCatalogue` (`src/catalogue/recettes.ts`), sans accents :
- *   { version: 1, recettes: [{ id, titre, categorie, portions, preparation,
- *     cuisson, arrivee, ingredients, etapes, photo, affichee }] }
+ *   { version: 1, categories: [{ id, un, plusieurs, repas }], collections: [{ id, nom }],
+ *     recettes: [{ id, titre, categorie, portions, preparation, cuisson, arrivee,
+ *     ingredients, etapes, photo, affichee }] }
+ *   — `categories`, dans l'ordre à montrer, et `collections` ; `categorie` et
+ *     `collection` (facultatif) d'une recette en citent un `id`. Un fichier sans
+ *     `categories` a les cinq de l'app (`src/import/categorie.ts`) ;
+ *   — `repas` d'une catégorie dit à l'app comment la traiter au semainier :
+ *     'petit-dej', 'entree', 'plat', 'dessert', 'gouter', ou null si elle ne s'y
+ *     place pas (un cocktail, une sauce) ;
  *   — `id` est stable : l'app le garde dans la recette ajoutée ;
  *   — `preparation` et `cuisson` en minutes, `cuisson` peut être null ;
  *   — `arrivee` : AAAA-MM-JJ ;
  *   — `photo` : null, ou { fichier, auteur, licence, source }, `fichier` étant un
  *     chemin du site (`photos/…jpg`) qui change quand la photo change ; `auteur`
- *     et `source` sont null pour une photo personnelle (« Photo ShopNeat »).
+ *     et `source` sont null pour une photo personnelle (« Photo ShopNeat ») ;
+ *   — `ingredients` : une ligne finissant par « : » est un titre de partie ;
+ *   — `source` : absent si le texte est de ShopNeat, sinon le crédit **à afficher
+ *     avec la recette** : { auteur, licence, adresse, date, adaptee }, `date`
+ *     (AAAA-MM-JJ, mise à jour des données) pouvant être null.
  *
  * — `semaines.json`, onglet « Semaines toutes prêtes » (décision du 20/12/2026),
  *   mêmes champs que `SemaineToutePrête` (`src/catalogue/semaines.ts`) :
@@ -424,21 +665,28 @@ async function cléDuMotDePasse(motDePasse, sel, itérations) {
   return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sel, iterations: itérations }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
-async function chiffrer(texte, motDePasse) {
-  const sel = crypto.getRandomValues(new Uint8Array(16));
+/** La clé du coffre ouvert, en mémoire seulement : elle sert à y ranger les clés des banques de photos. */
+let coffreOuvert = null;
+/** Les clés des banques de photos, gardées dans le coffre avec le jeton. */
+let clésPhotos = {};
+
+async function sceller({ clé, sel }) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const clé = await cléDuMotDePasse(motDePasse, sel, ITÉRATIONS);
-  const contenu = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, clé, new TextEncoder().encode(texte));
-  return { version: 1, iterations: ITÉRATIONS, sel: octetsVersBase64(sel), iv: octetsVersBase64(iv), contenu: octetsVersBase64(new Uint8Array(contenu)) };
+  const contenu = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, clé, new TextEncoder().encode(JSON.stringify({ jeton, cles: clésPhotos })));
+  const coffre = { version: 1, iterations: ITÉRATIONS, sel: octetsVersBase64(sel), iv: octetsVersBase64(iv), contenu: octetsVersBase64(new Uint8Array(contenu)) };
+  localStorage.setItem(CLÉ_COFFRE, JSON.stringify(coffre));
 }
 
-/** Le jeton, ou `null` si le mot de passe n'est pas le bon. */
+/** Ce que contient le coffre, ou `null` si le mot de passe n'est pas le bon. Les premiers coffres ne gardaient que le jeton, nu. */
 async function déchiffrer(coffre, motDePasse) {
-  const clé = await cléDuMotDePasse(motDePasse, base64VersOctets(coffre.sel), coffre.iterations);
+  const sel = base64VersOctets(coffre.sel);
+  const clé = await cléDuMotDePasse(motDePasse, sel, coffre.iterations);
+  let texte;
   try {
-    const clair = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64VersOctets(coffre.iv) }, clé, base64VersOctets(coffre.contenu));
-    return new TextDecoder().decode(clair);
+    texte = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64VersOctets(coffre.iv) }, clé, base64VersOctets(coffre.contenu)));
   } catch { return null; }
+  const secret = texte.startsWith('{') ? JSON.parse(texte) : { jeton: texte, cles: {} };
+  return { jeton: secret.jeton, clés: secret.cles ?? {}, ouvert: { clé, sel } };
 }
 
 function lireCoffre() {
@@ -473,8 +721,7 @@ function montrerAccès() {
   if (!$('ouverture').hidden) $('motDePasse').focus();
 }
 
-async function ouvrirAvec(clair) {
-  jeton = clair;
+async function ouvrirLaPage() {
   changement = false;
   dernierGeste = Date.now();
   montrerAccès();
@@ -488,7 +735,10 @@ async function ouvrirAvec(clair) {
 
 function verrouiller() {
   jeton = null;
+  coffreOuvert = null;
+  clésPhotos = {};
   changement = false;
+  $('aideLicences').close();
   montrerAccès();
 }
 
@@ -500,14 +750,17 @@ $('ouverture').addEventListener('submit', async (évènement) => {
   $('ouvrir').disabled = true;
   dire('Ouverture…', null, 'étatAccès');
   try {
-    const clair = await déchiffrer(coffre, motDePasse);
-    if (clair === null) {
+    const secret = await déchiffrer(coffre, motDePasse);
+    if (secret === null) {
       dire('Ce n’est pas le bon mot de passe.', 'erreur', 'étatAccès');
       $('motDePasse').select();
       return;
     }
     $('motDePasse').value = '';
-    void ouvrirAvec(clair);
+    jeton = secret.jeton;
+    clésPhotos = secret.clés;
+    coffreOuvert = secret.ouvert;
+    void ouvrirLaPage();
   } finally {
     $('ouvrir').disabled = false;
   }
@@ -516,6 +769,7 @@ $('ouverture').addEventListener('submit', async (évènement) => {
 $('oublié').addEventListener('click', () => {
   if (!confirm('Effacer l’accès de ce navigateur ? Il faudra coller un jeton GitHub et choisir un autre mot de passe. Le site et l’app ne changent pas.')) return;
   localStorage.removeItem(CLÉ_COFFRE);
+  localStorage.removeItem(CLÉ_PIXABAY);
   $('motDePasse').value = '';
   montrerAccès();
   $('préparation').open = true;
@@ -535,10 +789,16 @@ $('réglage').addEventListener('submit', async (évènement) => {
   dire('Vérification du jeton…', null, 'étatAccès');
   try {
     await appeler('', {}, clair);
-    localStorage.setItem(CLÉ_COFFRE, JSON.stringify(await chiffrer(clair, motDePasse)));
+    const sel = crypto.getRandomValues(new Uint8Array(16));
+    const ouvert = { clé: await cléDuMotDePasse(motDePasse, sel, ITÉRATIONS), sel };
+    // Changer l'accès garde les clés des photos ; préparer un appareil part sans.
+    if (!changement) clésPhotos = {};
+    jeton = clair;
+    coffreOuvert = ouvert;
+    await sceller(ouvert);
     localStorage.removeItem(CLÉ_ANCIEN_JETON);
     $('réglage').reset();
-    void ouvrirAvec(clair);
+    void ouvrirLaPage();
   } catch (e) {
     dire(messageDe(e), 'erreur', 'étatAccès');
     if (ancien && e.statut === 401) {
@@ -627,8 +887,10 @@ async function appeler(chemin, { méthode = 'GET', corps } = {}, avec = jeton) {
 async function lireFichier(fichier, référence = BRANCHE, avec = jeton) {
   try {
     const corps = await appeler(`/contents/${fichier}?ref=${référence}`, {}, avec);
+    // Au-delà d'un mégaoctet, GitHub ne joint plus le contenu : on lit le blob.
+    const b64 = corps.content ? corps.content : (await appeler(`/git/blobs/${corps.sha}`, {}, avec)).content;
     let contenu;
-    try { contenu = JSON.parse(new TextDecoder().decode(base64VersOctets(corps.content))); } catch { throw new Error(`${fichier} est illisible dans le dépôt. Rien n’a été changé.`); }
+    try { contenu = JSON.parse(new TextDecoder().decode(base64VersOctets(b64))); } catch { throw new Error(`${fichier} est illisible dans le dépôt. Rien n’a été changé.`); }
     return { contenu, sha: corps.sha };
   } catch (e) {
     if (!(e instanceof ErreurGitHub) || e.statut !== 404) throw e;
@@ -683,15 +945,16 @@ function bouton(texte, titre, action, classe = 'petit') {
 }
 
 /** Une rangée de liste : coche, vignette, titre, détail, boutons. */
-function rangée({ affichee, titre, image, détail, cocher, actions }) {
+function rangée({ affichee, titre, image, détail, cocher, actions, choix = null }) {
   const li = document.createElement('li');
   li.className = `entree${affichee ? '' : ' cachee'}`;
   const coche = document.createElement('input');
   coche.type = 'checkbox';
   coche.className = 'coche';
-  coche.checked = affichee;
-  coche.setAttribute('aria-label', `Paraît dans l'app : ${titre}`);
+  coche.checked = choix ?? affichee;
+  coche.setAttribute('aria-label', choix === null ? `Paraît dans l'app : ${titre}` : `Choisir ${titre}`);
   coche.addEventListener('change', () => cocher(coche.checked));
+  if (choix === true) li.classList.add('choisieEnGroupe');
   const vignette = document.createElement(image ? 'img' : 'div');
   if (image) {
     vignette.loading = 'lazy';
@@ -894,13 +1157,31 @@ $('formulaire').addEventListener('submit', (évènement) => {
 
 const FICHIER_RECETTES = 'recettes.json';
 const DOSSIER_PHOTOS = 'photos';
-const CATÉGORIES = { 'petit-dej': 'Petit-déj', entree: 'Entrée', plat: 'Plat', dessert: 'Dessert', gouter: 'Goûter' };
+/** Les cinq catégories de l'app, au mot près (`src/import/categorie.ts`) : le départ d'un fichier qui n'en a pas. */
+const CATÉGORIES_DE_LAPP = [
+  { id: 'petit-dej', un: 'Petit-déj', plusieurs: 'Petit-déj', repas: 'petit-dej' },
+  { id: 'entree', un: 'Entrée', plusieurs: 'Entrées', repas: 'entree' },
+  { id: 'plat', un: 'Plat', plusieurs: 'Plats', repas: 'plat' },
+  { id: 'dessert', un: 'Dessert', plusieurs: 'Desserts', repas: 'dessert' },
+  { id: 'gouter', un: 'Goûter', plusieurs: 'Goûters', repas: 'gouter' },
+];
+/** Celles qu'un import sait créer s'il en a besoin. */
+const CATÉGORIES_CONNUES = [...CATÉGORIES_DE_LAPP, { id: 'cocktail', un: 'Cocktail', plusieurs: 'Cocktails', repas: null }, { id: 'sauce', un: 'Sauce', plusieurs: 'Sauces', repas: null }];
+/** Ce qu'une catégorie est au semainier : l'une des cinq places de l'app, ou aucune (`null`). */
+const PLACES = [['petit-dej', 'Comme un petit-déj'], ['entree', 'Comme une entrée'], ['plat', 'Comme un plat'], ['dessert', 'Comme un dessert'], ['gouter', 'Comme un goûter'], ['', 'Pas au semainier']];
+const placeValide = (repas) => repas === null || (typeof repas === 'string' && repas !== '' && PLACES.some(([p]) => p === repas));
+const placeParDéfaut = (id) => { const connue = CATÉGORIES_CONNUES.find((c) => c.id === id); return connue === undefined ? 'plat' : connue.repas; };
+/** Les catégories d'un fichier, leur place comprise : celle qui manque prend sa valeur par défaut. */
+const catégoriesLues = (liste) => sansDoublon(liste, (c) => textePlein(c.un) && textePlein(c.plusieurs))
+  .map((c) => ({ id: c.id, un: c.un, plusieurs: c.plusieurs, repas: placeValide(c.repas) ? c.repas : placeParDéfaut(c.id) }));
 const MA_PHOTO = 'Photo ShopNeat';
 const CHEMIN_DE_PHOTO = /^photos\/[a-z0-9-]+\.jpg$/;
 const LARGEUR_MAX = 800;
 const HAUTEUR_MAX = 1000;
 
 let recettes = [];
+let catégories = CATÉGORIES_DE_LAPP.map((c) => ({ ...c }));
+let collections = [];
 let shaRecettes = null;
 let recettesModifiées = false;
 /** Les recettes du fichier en ligne, ou `null` tant qu'on ne l'a pas lu. */
@@ -929,12 +1210,41 @@ function photoValide(p) {
     && (p.source === null || (typeof p.source === 'string' && adresseWeb(p.source)));
 }
 
+const estIdentifiant = (texte) => typeof texte === 'string' && /^[a-z0-9-]+$/.test(texte);
+const libelléCatégorie = (id) => catégories.find((c) => c.id === id)?.un ?? id;
+const nomCollection = (id) => collections.find((c) => c.id === id)?.nom ?? id;
+/** Tout le contenu de `recettes.json`. */
+const contenuDesRecettes = () => ({ version: 1, categories: catégories, collections, recettes });
+
+const textePlein = (texte) => typeof texte === 'string' && texte.trim() !== '';
+function sansDoublon(liste, valide) {
+  const vus = new Set();
+  return (Array.isArray(liste) ? liste : []).filter((e) => e !== null && typeof e === 'object' && estIdentifiant(e.id) && valide(e) && !vus.has(e.id) && vus.add(e.id));
+}
+
+/** Ajoute ce que des recettes citent sans que le fichier le déclare : aucune recette ne se perd pour un rangement manquant. */
+function compléterLeRangement(citantes, catégoriesDuFichier = []) {
+  for (const r of citantes) {
+    if (!catégories.some((c) => c.id === r.categorie)) {
+      const connue = [...catégoriesDuFichier, ...CATÉGORIES_CONNUES].find((c) => c.id === r.categorie);
+      catégories.push(connue === undefined ? { id: r.categorie, un: r.categorie, plusieurs: r.categorie, repas: 'plat' } : { ...connue });
+    }
+    if (r.collection !== undefined && !collections.some((c) => c.id === r.collection)) collections.push({ id: r.collection, nom: r.collection });
+  }
+}
+
+function sourceValide(s) {
+  return s === undefined || (s !== null && typeof s === 'object' && typeof s.auteur === 'string' && s.auteur.trim() !== ''
+    && typeof s.licence === 'string' && s.licence !== '' && typeof s.adresse === 'string' && adresseWeb(s.adresse)
+    && (s.date === null || dateValide(s.date)) && typeof s.adaptee === 'boolean');
+}
+
 function recetteValide(r) {
   return r !== null && typeof r === 'object' && typeof r.id === 'string' && /^[a-z0-9-]+$/.test(r.id)
-    && typeof r.titre === 'string' && r.titre.trim() !== '' && Object.hasOwn(CATÉGORIES, r.categorie)
+    && typeof r.titre === 'string' && r.titre.trim() !== '' && estIdentifiant(r.categorie) && (r.collection === undefined || estIdentifiant(r.collection))
     && entierPositif(r.portions, 1) && entierPositif(r.preparation, 0) && (r.cuisson === null || entierPositif(r.cuisson, 0))
     && dateValide(r.arrivee) && lignesPleines(r.ingredients) && lignesPleines(r.etapes)
-    && r.photo !== undefined && photoValide(r.photo) && typeof r.affichee === 'boolean';
+    && r.photo !== undefined && photoValide(r.photo) && sourceValide(r.source) && typeof r.affichee === 'boolean';
 }
 
 const direRecettes = (texte, genre) => dire(texte, genre, 'étatRecettes');
@@ -954,12 +1264,18 @@ async function chargerRecettes() {
     const lu = await lireFichier(FICHIER_RECETTES);
     finirLaRecette();
     if (lu === null) {
-      recettes = []; shaRecettes = null; idsEnLigne = new Set(); marquerRecettes(false); afficherRecettes();
+      recettes = []; catégories = CATÉGORIES_DE_LAPP.map((c) => ({ ...c })); collections = [];
+      shaRecettes = null; idsEnLigne = new Set(); marquerRecettes(false); afficherRecettes();
       direRecettes('Pas encore de recettes.json dans le dépôt : la première publication le créera.', 'ok');
       return;
     }
     const brutes = Array.isArray(lu.contenu.recettes) ? lu.contenu.recettes : [];
     recettes = brutes.filter(recetteValide);
+    const lues = catégoriesLues(lu.contenu.categories);
+    catégories = lues.length > 0 ? lues : CATÉGORIES_DE_LAPP.map((c) => ({ ...c }));
+    collections = sansDoublon(lu.contenu.collections, (c) => textePlein(c.nom));
+    compléterLeRangement(recettes);
+    choisiesEnGroupe.clear();
     shaRecettes = lu.sha;
     idsEnLigne = new Set(recettes.map((r) => r.id));
     marquerRecettes(false);
@@ -983,7 +1299,7 @@ async function publierRecettes() {
   direRecettes('Publication…');
   const avec = jeton;
   const demander = (chemin, corps, méthode = 'POST') => appeler(chemin, { méthode, corps }, avec);
-  const àPublier = JSON.stringify(recettes);
+  const àPublier = JSON.stringify(contenuDesRecettes());
   const citées = new Set(recettes.filter((r) => r.photo !== null).map((r) => r.photo.fichier));
   try {
     const tête = (await appeler(`/git/ref/heads/${BRANCHE}`, {}, avec)).object.sha;
@@ -1007,7 +1323,7 @@ async function publierRecettes() {
       if (enLigne.includes(fichier) && !citées.has(fichier)) changements.push({ path: fichier, mode: '100644', type: 'blob', sha: null });
     }
     direRecettes('Publication…');
-    const liste = await demander('/git/blobs', { content: octetsVersBase64(enJSON({ version: 1, recettes: JSON.parse(àPublier) })), encoding: 'base64' });
+    const liste = await demander('/git/blobs', { content: octetsVersBase64(enJSON(JSON.parse(àPublier))), encoding: 'base64' });
     changements.push({ path: FICHIER_RECETTES, mode: '100644', type: 'blob', sha: liste.sha });
 
     const base = (await appeler(`/git/commits/${tête}`, {}, avec)).tree.sha;
@@ -1016,9 +1332,9 @@ async function publierRecettes() {
     await demander(`/git/refs/heads/${BRANCHE}`, { sha: commit.sha, force: false }, 'PATCH');
 
     shaRecettes = liste.sha;
-    idsEnLigne = new Set(JSON.parse(àPublier).map((r) => r.id));
+    idsEnLigne = new Set(JSON.parse(àPublier).recettes.map((r) => r.id));
     // Un changement fait pendant l'envoi reste à publier.
-    marquerRecettes(JSON.stringify(recettes) !== àPublier);
+    marquerRecettes(JSON.stringify(contenuDesRecettes()) !== àPublier);
     if (!recettesModifiées) direRecettes('Publié. Le site sert les recettes d’ici une minute environ.', 'ok');
   } catch (e) {
     direRecettes(messageDe(e), 'erreur');
@@ -1038,25 +1354,280 @@ function duréeLisible(minutes) {
   return `${Math.floor(minutes / 60)} h${reste === 0 ? '' : ` ${String(reste).padStart(2, '0')}`}`;
 }
 
+const PAR_PAGE = 50;
+let montrées = PAR_PAGE;
+/** « Choisir plusieurs » : la coche choisit au lieu de faire paraître. */
+let enGroupe = false;
+const choisiesEnGroupe = new Set();
+
+/** Remplit une liste déroulante en gardant son choix s'il existe encore. */
+function remplir(id, options) {
+  const avant = $(id).value;
+  $(id).replaceChildren(...options.map(([valeur, texte]) => new Option(texte, valeur)));
+  if (options.some(([valeur]) => valeur === avant)) $(id).value = avant;
+}
+
+function remplirLesListes() {
+  const compter = (test) => recettes.filter(test).length;
+  const cats = catégories.map((c) => [c.id, c.un]);
+  const cols = collections.map((c) => [c.id, c.nom]);
+  const sans = compter((r) => r.collection === undefined);
+  remplir('fCollection', [['', 'Toutes'], ...collections.map((c) => [c.id, `${c.nom} (${compter((r) => r.collection === c.id)})`]), ['-', `Sans collection (${sans})`]]);
+  remplir('fCatégorie', [['', 'Toutes'], ...catégories.map((c) => [c.id, `${c.plusieurs} (${compter((r) => r.categorie === c.id)})`])]);
+  remplir('gCollection', [['', 'Ranger dans…'], ...cols, ['-', 'Aucune collection']]);
+  remplir('gCatégorie', [['', 'Catégorie…'], ...cats]);
+  remplir('rCatégorie', cats);
+  remplir('rCollection', [['', 'Aucune'], ...cols]);
+  $('nomsCollections').replaceChildren(...collections.map((c) => new Option('', c.nom)));
+}
+
 /** L'ordre de l'app : les plus récentes d'abord, puis par titre. */
+function recettesFiltrées() {
+  const mots = sansAccent($('fTexte').value).split(/\s+/).filter((m) => m !== '');
+  const [collection, catégorie, état] = [$('fCollection').value, $('fCatégorie').value, $('fÉtat').value];
+  return recettes
+    .filter((r) => collection === '' || (collection === '-' ? r.collection === undefined : r.collection === collection))
+    .filter((r) => catégorie === '' || r.categorie === catégorie)
+    .filter((r) => état === '' || (état === 'affichee' ? r.affichee : état === 'masquee' ? !r.affichee : r.photo === null))
+    .filter((r) => { if (mots.length === 0) return true; const texte = sansAccent([r.titre, ...r.ingredients].join(' ')); return mots.every((m) => texte.includes(m)); })
+    .sort((a, b) => b.arrivee.localeCompare(a.arrivee) || a.titre.localeCompare(b.titre, 'fr'));
+}
+
 function afficherRecettes() {
+  remplirLesListes();
+  afficherLeRangement();
   // Les semaines montrent les titres, les photos et l'état de leurs recettes.
   afficherSemaines();
+  const filtrées = recettesFiltrées();
   const liste = $('listeRecettes');
-  liste.replaceChildren();
-  if (recettes.length === 0) { liste.append(ensembleVide('Aucune recette.')); return; }
-  const triées = [...recettes].sort((a, b) => b.arrivee.localeCompare(a.arrivee) || a.titre.localeCompare(b.titre, 'fr'));
-  for (const r of triées) {
-    liste.append(rangée({
+  liste.replaceChildren(...filtrées.slice(0, montrées).map((r) => {
+    const précisions = [libelléCatégorie(r.categorie), duréeLisible(r.preparation + (r.cuisson ?? 0)), `${r.portions} pers.`, `arrivée le ${dateLisible(r.arrivee)}`];
+    if (r.collection !== undefined) précisions.push(nomCollection(r.collection));
+    if (!r.affichee) précisions.push('masquée');
+    return rangée({
       affichee: r.affichee,
       titre: r.titre,
       image: r.photo === null ? null : adresseDePhoto(r.photo.fichier),
-      détail: [`${CATÉGORIES[r.categorie]} · ${duréeLisible(r.preparation + (r.cuisson ?? 0))} · ${r.portions} pers. · arrivée le ${dateLisible(r.arrivee)}`],
-      cocher: (valeur) => { r.affichee = valeur; marquerRecettes(true); afficherRecettes(); },
-      actions: [bouton('Modifier', `Modifier ${r.titre}`, () => ouvrirLaRecette(r)), bouton('Retirer', `Retirer ${r.titre}`, () => retirerRecette(r), 'petit danger')],
-    }));
-  }
+      détail: [précisions.join(' · ')],
+      choix: enGroupe ? choisiesEnGroupe.has(r.id) : null,
+      cocher: (valeur) => {
+        if (enGroupe) { if (valeur) choisiesEnGroupe.add(r.id); else choisiesEnGroupe.delete(r.id); } else { r.affichee = valeur; marquerRecettes(true); }
+        afficherRecettes();
+      },
+      actions: enGroupe ? [] : [...(r.photo === null ? [bouton('Photo', `Chercher une photo pour ${r.titre}`, () => chercherSaPhoto(r))] : []), bouton('Modifier', `Modifier ${r.titre}`, () => ouvrirLaRecette(r)), bouton('Retirer', `Retirer ${r.titre}`, () => retirerRecette(r), 'petit danger')],
+    });
+  }));
+  if (filtrées.length === 0) liste.append(ensembleVide(recettes.length === 0 ? 'Aucune recette.' : 'Aucune recette ne correspond.'));
+  const paraissent = filtrées.filter((r) => r.affichee).length;
+  $('nombreRecettes').textContent = `${pluriel(filtrées.length, 'recette')}${filtrées.length === recettes.length ? '' : ` sur ${recettes.length}`}, dont ${paraissent} cochée${paraissent > 1 ? 's' : ''} pour l’app`;
+  const reste = filtrées.length - montrées;
+  $('suiteRecettes').hidden = reste <= 0;
+  $('suiteRecettes').textContent = `Montrer ${Math.min(reste, PAR_PAGE)} de plus (${reste} restantes)`;
+
+  const toutes = filtrées.length > 0 && filtrées.every((r) => choisiesEnGroupe.has(r.id));
+  $('barreGroupe').hidden = !enGroupe;
+  $('toutChoisir').textContent = toutes ? 'Ne rien choisir' : `Choisir les ${filtrées.length} filtrées`;
+  $('toutChoisir').disabled = filtrées.length === 0;
+  $('nombreChoisies').textContent = choisiesEnGroupe.size === 0 ? 'Aucune choisie' : `${pluriel(choisiesEnGroupe.size, 'recette')} choisie${choisiesEnGroupe.size > 1 ? 's' : ''}`;
+  for (const id of ['gAfficher', 'gMasquer', 'gCollection', 'gCatégorie', 'gRetirer']) $(id).disabled = choisiesEnGroupe.size === 0;
+  $('choisirPlusieurs').textContent = enGroupe ? 'Terminer' : 'Choisir plusieurs';
+  $('choisirPlusieurs').setAttribute('aria-pressed', String(enGroupe));
 }
+
+/** Un autre filtre, un autre lot : le choix repart de zéro, pour ne jamais agir sur une recette qu'on ne voit plus. */
+function filtrer() {
+  montrées = PAR_PAGE;
+  choisiesEnGroupe.clear();
+  afficherRecettes();
+}
+$('fTexte').addEventListener('input', filtrer);
+for (const id of ['fCollection', 'fCatégorie', 'fÉtat']) $(id).addEventListener('change', filtrer);
+$('suiteRecettes').addEventListener('click', () => { montrées += PAR_PAGE; afficherRecettes(); });
+
+// ——— Les actions sur plusieurs recettes ———
+
+$('choisirPlusieurs').addEventListener('click', () => {
+  // Une action de groupe remplacerait la recette sous le formulaire ouvert.
+  if (!enGroupe && !$('blocRecette').hidden) {
+    if (!confirm('Abandonner la recette ouverte dans le formulaire ?')) return;
+    finirLaRecette();
+  }
+  enGroupe = !enGroupe;
+  choisiesEnGroupe.clear();
+  afficherRecettes();
+});
+
+$('toutChoisir').addEventListener('click', () => {
+  const filtrées = recettesFiltrées();
+  const toutes = filtrées.every((r) => choisiesEnGroupe.has(r.id));
+  choisiesEnGroupe.clear();
+  if (!toutes) for (const r of filtrées) choisiesEnGroupe.add(r.id);
+  afficherRecettes();
+});
+
+function changerLeGroupe(changer, dit) {
+  const lot = recettes.filter((r) => choisiesEnGroupe.has(r.id));
+  for (const r of lot) changer(r);
+  // Les recettes changées peuvent sortir du filtre : on ne les garde pas choisies sans les voir.
+  const visibles = new Set(recettesFiltrées().map((r) => r.id));
+  for (const id of [...choisiesEnGroupe]) if (!visibles.has(id)) choisiesEnGroupe.delete(id);
+  marquerRecettes(true);
+  afficherRecettes();
+  direRecettes(`${pluriel(lot.length, 'recette')} : ${dit}. Changements à publier.`);
+}
+
+$('gAfficher').addEventListener('click', () => changerLeGroupe((r) => { r.affichee = true; }, 'à faire paraître'));
+$('gMasquer').addEventListener('click', () => changerLeGroupe((r) => { r.affichee = false; }, 'à masquer'));
+$('gCollection').addEventListener('change', () => {
+  const id = $('gCollection').value;
+  $('gCollection').value = '';
+  if (id === '') return;
+  changerLeGroupe((r) => { if (id === '-') delete r.collection; else r.collection = id; }, id === '-' ? 'sans collection' : `collection « ${nomCollection(id)} »`);
+});
+$('gCatégorie').addEventListener('change', () => {
+  const id = $('gCatégorie').value;
+  $('gCatégorie').value = '';
+  if (id !== '') changerLeGroupe((r) => { r.categorie = id; }, `catégorie « ${libelléCatégorie(id)} »`);
+});
+$('gRetirer').addEventListener('click', () => {
+  const citées = new Set(semaines.flatMap((s) => s.recettes));
+  const lot = recettes.filter((r) => choisiesEnGroupe.has(r.id));
+  const gardées = lot.filter((r) => citées.has(r.id));
+  const nombre = lot.length - gardées.length;
+  const note = gardées.length === 0 ? '' : ` ${pluriel(gardées.length, 'recette')} d’une semaine toute prête ${gardées.length > 1 ? 'seront gardées' : 'sera gardée'} : ${gardées.slice(0, 5).map((r) => r.titre).join(', ')}${gardées.length > 5 ? '…' : ''}.`;
+  if (nombre === 0) { alert(`Rien à retirer.${note}`); return; }
+  if (!confirm(`Retirer ${pluriel(nombre, 'recette')} du catalogue ?${note}`)) return;
+  recettes = recettes.filter((r) => !choisiesEnGroupe.has(r.id) || citées.has(r.id));
+  choisiesEnGroupe.clear();
+  marquerRecettes(true);
+  afficherRecettes();
+  direRecettes(`${pluriel(nombre, 'recette')} retirée${nombre > 1 ? 's' : ''}. Changements à publier.`);
+});
+
+// ——— Les collections et les catégories ———
+
+const direRangement = (texte) => { $('erreurRangement').textContent = texte; };
+const mêmeNom = (a, b) => sansAccent(a.trim()) === sansAccent(b.trim());
+
+/** Un nom modifiable sur place. `renommer` rend un message si le nom ne convient pas. */
+function champDeNom(valeur, étiquette, renommer) {
+  const champ = document.createElement('input');
+  champ.type = 'text';
+  champ.value = valeur;
+  champ.setAttribute('aria-label', étiquette);
+  champ.addEventListener('change', () => {
+    const nom = champ.value.trim();
+    const erreur = nom === '' ? 'Un nom ne peut pas rester vide.' : renommer(nom);
+    direRangement(erreur ?? '');
+    if (erreur !== null) { champ.value = valeur; return; }
+    marquerRecettes(true);
+    afficherRecettes();
+  });
+  return champ;
+}
+
+function voir(filtre, id) {
+  for (const f of ['fCollection', 'fCatégorie', 'fÉtat', 'fTexte']) $(f).value = '';
+  $(filtre).value = id;
+  filtrer();
+  $('panneauRecettes').scrollIntoView({ behavior: 'smooth' });
+}
+
+function ligneDeRangement(champs, nombre, filtre, id, actions) {
+  const li = document.createElement('li');
+  li.className = 'rangement';
+  const compte = bouton(pluriel(nombre, 'recette'), `Voir les recettes : ${champs[0].value}`, () => voir(filtre, id));
+  compte.disabled = nombre === 0;
+  li.append(...champs, compte, ...actions);
+  return li;
+}
+
+function afficherLeRangement() {
+  $('listeCollections').replaceChildren(...collections.map((c) => {
+    const nombre = recettes.filter((r) => r.collection === c.id).length;
+    return ligneDeRangement([champDeNom(c.nom, `Nom de la collection ${c.nom}`, (nom) => {
+      if (collections.some((autre) => autre !== c && mêmeNom(autre.nom, nom))) return 'Une autre collection porte déjà ce nom.';
+      c.nom = nom;
+      return null;
+    })], nombre, 'fCollection', c.id, [bouton('Retirer', `Retirer la collection ${c.nom}`, () => {
+      if (nombre > 0 && !confirm(`Retirer la collection « ${c.nom} » ? Ses ${pluriel(nombre, 'recette')} restent dans la liste, sans collection.`)) return;
+      collections = collections.filter((autre) => autre !== c);
+      for (const r of recettes) if (r.collection === c.id) delete r.collection;
+      direRangement('');
+      marquerRecettes(true);
+      filtrer();
+    }, 'petit danger')]);
+  }));
+  if (collections.length === 0) $('listeCollections').append(ensembleVide('Aucune collection.'));
+
+  $('listeCatégories').replaceChildren(...catégories.map((c, rang) => {
+    const nombre = recettes.filter((r) => r.categorie === c.id).length;
+    const échanger = (vers) => { [catégories[rang], catégories[vers]] = [catégories[vers], catégories[rang]]; marquerRecettes(true); afficherRecettes(); };
+    const monter = bouton('↑', `Monter la catégorie ${c.un}`, () => échanger(rang - 1));
+    monter.disabled = rang === 0;
+    const descendre = bouton('↓', `Descendre la catégorie ${c.un}`, () => échanger(rang + 1));
+    descendre.disabled = rang === catégories.length - 1;
+    const place = document.createElement('select');
+    place.setAttribute('aria-label', `Place de la catégorie ${c.un} au semainier`);
+    place.append(...PLACES.map(([valeur, texte]) => new Option(texte, valeur)));
+    place.value = c.repas ?? '';
+    place.addEventListener('change', () => { c.repas = place.value === '' ? null : place.value; marquerRecettes(true); afficherRecettes(); });
+    const enlever = bouton('Retirer', `Retirer la catégorie ${c.un}`, () => {
+      if (nombre > 0) { direRangement(`« ${c.un} » est utilisée par ${pluriel(nombre, 'recette')}. Donnez-leur d’abord une autre catégorie : touchez leur nombre, puis « Choisir plusieurs ».`); return; }
+      if (catégories.length === 1) { direRangement('Il faut au moins une catégorie.'); return; }
+      catégories = catégories.filter((autre) => autre !== c);
+      direRangement('');
+      marquerRecettes(true);
+      filtrer();
+    }, 'petit danger');
+    return ligneDeRangement([
+      champDeNom(c.un, `Nom de la catégorie ${c.un}, au singulier`, (nom) => {
+        if (catégories.some((autre) => autre !== c && mêmeNom(autre.un, nom))) return 'Une autre catégorie porte déjà ce nom.';
+        c.un = nom;
+        return null;
+      }),
+      champDeNom(c.plusieurs, `Nom de la catégorie ${c.un}, au pluriel`, (nom) => { c.plusieurs = nom; return null; }),
+      place,
+    ], nombre, 'fCatégorie', c.id, [monter, descendre, enlever]);
+  }));
+}
+
+/** La collection de ce nom, créée au besoin. */
+function collectionNommée(nom) {
+  const existante = collections.find((c) => mêmeNom(c.nom, nom));
+  if (existante !== undefined) return existante.id;
+  const neuve = { id: identifiantPour(nom, collections, 'collection'), nom: nom.trim() };
+  collections.push(neuve);
+  return neuve.id;
+}
+
+$('ajoutCollection').addEventListener('submit', (évènement) => {
+  évènement.preventDefault();
+  const nom = $('nouvelleCollection').value.trim();
+  const erreur = nom === '' ? 'Donnez un nom à la collection.' : collections.some((c) => mêmeNom(c.nom, nom)) ? 'Une autre collection porte déjà ce nom.' : '';
+  direRangement(erreur);
+  if (erreur !== '') return;
+  collectionNommée(nom);
+  $('nouvelleCollection').value = '';
+  marquerRecettes(true);
+  afficherRecettes();
+});
+
+$('nouvellePlace').append(...PLACES.map(([valeur, texte]) => new Option(texte, valeur)));
+$('nouvellePlace').value = 'plat';
+
+$('ajoutCatégorie').addEventListener('submit', (évènement) => {
+  évènement.preventDefault();
+  const un = $('nouvelleCatégorie').value.trim();
+  const erreur = un === '' ? 'Donnez un nom à la catégorie.' : catégories.some((c) => mêmeNom(c.un, un)) ? 'Une autre catégorie porte déjà ce nom.' : '';
+  direRangement(erreur);
+  if (erreur !== '') return;
+  catégories.push({ id: identifiantPour(un, catégories, 'categorie'), un, plusieurs: $('nouvelleCatégoriePluriel').value.trim() || un, repas: $('nouvellePlace').value === '' ? null : $('nouvellePlace').value });
+  $('ajoutCatégorie').reset();
+  $('nouvellePlace').value = 'plat';
+  marquerRecettes(true);
+  afficherRecettes();
+});
 
 function retirerRecette(r) {
   const citée = semaines.filter((s) => s.recettes.includes(r.id)).map((s) => `« ${s.titre} »`);
@@ -1079,6 +1650,10 @@ function aujourdhui() {
 }
 
 function finirLaRecette() {
+  formulaireOuvert += 1;
+  fermerLaRecherche();
+  $('pTexte').value = '';
+  $('validerSuivante').hidden = true;
   recetteÉditée = null;
   photoDuFormulaire = null;
   $('formulaireRecette').reset();
@@ -1091,20 +1666,34 @@ function ouvrirLaRecette(r) {
   finirLaRecette();
   recetteÉditée = r;
   $('rArrivée').value = r?.arrivee ?? aujourdhui();
+  if (r === null) {
+    // Une nouvelle recette part de ce qu'on regarde : sa catégorie et sa collection sont celles du filtre.
+    $('rCatégorie').value = $('fCatégorie').value || (catégories.some((c) => c.id === 'plat') ? 'plat' : catégories[0].id);
+    $('rCollection').value = $('fCollection').value === '-' ? '' : $('fCollection').value;
+  }
   if (r !== null) {
     $('rTitre').value = r.titre;
     $('rCatégorie').value = r.categorie;
+    $('rCollection').value = r.collection ?? '';
     $('rPortions').value = r.portions;
     $('rPréparation').value = r.preparation;
     $('rCuisson').value = r.cuisson ?? '';
     $('rIngrédients').value = r.ingredients.join('\n');
     $('rÉtapes').value = r.etapes.join('\n');
     $('rAffichée').checked = r.affichee;
+    if (r.source !== undefined) {
+      $('rOrigine').value = 'source';
+      if (![...$('tLicence').options].some((o) => o.value === r.source.licence)) $('tLicence').add(new Option(r.source.licence));
+      $('tAuteur').value = r.source.auteur;
+      $('tLicence').value = r.source.licence;
+      $('tDate').value = r.source.date ?? '';
+      $('tAdresse').value = r.source.adresse;
+      $('tAdapté').checked = r.source.adaptee;
+    }
     if (r.photo !== null) {
       photoDuFormulaire = { fichier: r.photo.fichier, adresse: adresseDePhoto(r.photo.fichier) };
       // Une licence absente de la liste est gardée telle quelle.
-      if (![...$('rLicence').options].some((o) => o.value === r.photo.licence)) $('rLicence').add(new Option(r.photo.licence));
-      $('rLicence').value = r.photo.licence;
+      choisirLicence(r.photo.licence);
       $('rAuteur').value = r.photo.auteur ?? '';
       $('rSource').value = r.photo.source ?? '';
     }
@@ -1112,13 +1701,26 @@ function ouvrirLaRecette(r) {
   $('titreRecette').textContent = r === null ? 'Nouvelle recette' : `Modifier « ${r.titre} »`;
   $('validerRecette').textContent = r === null ? 'Ajouter' : 'Enregistrer';
   montrerPhoto();
+  montrerOrigine();
   conseiller();
   $('blocRecette').hidden = false;
   $('blocRecette').scrollIntoView({ behavior: 'smooth' });
   $('rTitre').focus({ preventScroll: true });
 }
 
-$('nouvelleRecette').addEventListener('click', () => ouvrirLaRecette(null));
+/** Ouvre une recette directement sur sa photo, la recherche déjà lancée. */
+function chercherSaPhoto(r) {
+  ouvrirLaRecette(r);
+  if (recetteÉditée !== r) return;
+  $('validerSuivante').hidden = false;
+  ouvrirLaRecherche(true);
+  $('chercherPhoto').scrollIntoView({ behavior: 'smooth' });
+}
+
+$('nouvelleRecette').addEventListener('click', () => {
+  if (enGroupe) $('choisirPlusieurs').click();
+  ouvrirLaRecette(null);
+});
 $('annulerRecette').addEventListener('click', finirLaRecette);
 
 function conseiller() {
@@ -1126,10 +1728,36 @@ function conseiller() {
 }
 $('rIngrédients').addEventListener('input', conseiller);
 
+/** Ce qu'une licence demande, en une phrase ; le détail est dans l'aide. */
+function conseilDeLicence(licence, pourUnTexte) {
+  if (licence === MA_PHOTO) return 'Votre photo : aucun crédit à donner.';
+  if (licence === 'CC0' || licence === 'Domaine public') return 'Libre, sans condition. Gardez la page d’origine comme preuve.';
+  if (licence === 'Licence Ouverte 2.0') return 'À créditer : la source et la date de mise à jour des données.';
+  if (licence.startsWith('CC BY-SA')) return pourUnTexte ? 'À éviter pour un texte : votre version devrait être partagée sous la même licence.' : 'Précaution : auteur obligatoire, et la photo doit rester sous cette licence. Ne la retouchez pas.';
+  if (licence.startsWith('CC BY')) return 'À créditer : l’auteur, la licence et la page d’origine. Signalez une retouche.';
+  if (licence === 'Licence Kaboompics') return 'Précaution : pas de photo « Editorial Use Only », de marque ni de personne reconnaissable.';
+  if (licence === 'Licence Foodiesfeed') return 'Précaution : certaines images sont faites par IA. Pas de marque ni de personne reconnaissable.';
+  if (/^Licence (?:Pexels|Pixabay|Unsplash|Burst)$/.test(licence)) return 'Précaution : pas de marque ni de personne reconnaissable. Crédit facultatif.';
+  return 'Licence inconnue de cette page : vérifiez qu’elle permet un usage commercial.';
+}
+function conseillerLaLicence() {
+  $('conseilLicenceTexte').textContent = conseilDeLicence($('tLicence').value, true);
+  $('conseilLicencePhoto').textContent = conseilDeLicence($('rLicence').value, false);
+}
+$('tLicence').addEventListener('change', conseillerLaLicence);
+for (const b of document.querySelectorAll('button.aideLicences')) b.addEventListener('click', () => $('aideLicences').showModal());
+$('fermerAide').addEventListener('click', () => $('aideLicences').close());
+// Toucher à côté ferme aussi.
+$('aideLicences').addEventListener('click', (évènement) => { if (évènement.target === $('aideLicences')) $('aideLicences').close(); });
+
+function montrerOrigine() { $('créditTexte').hidden = $('rOrigine').value !== 'source'; }
+$('rOrigine').addEventListener('change', montrerOrigine);
+
 function montrerPhoto() {
   $('blocAperçu').hidden = photoDuFormulaire === null;
   $('crédit').hidden = photoDuFormulaire === null;
   if (photoDuFormulaire !== null) $('aperçu').src = photoDuFormulaire.adresse; else $('aperçu').removeAttribute('src');
+  conseillerLaLicence();
   const mienne = $('rLicence').value === MA_PHOTO;
   $('blocAuteur').hidden = mienne;
   $('blocSource').hidden = mienne;
@@ -1137,55 +1765,416 @@ function montrerPhoto() {
 $('rLicence').addEventListener('change', montrerPhoto);
 $('retirerPhoto').addEventListener('click', () => { photoDuFormulaire = null; $('rPhoto').value = ''; montrerPhoto(); });
 
-/** Réduit une image et la refait en JPEG : ses métadonnées, dont la position GPS, n'y sont plus. */
-async function réduire(fichier) {
-  const adresse = URL.createObjectURL(fichier);
-  try {
-    const image = new Image();
-    image.src = adresse;
-    try { await image.decode(); } catch { throw new Error('Ce navigateur ne sait pas lire cette image. Exportez-la en JPEG, ou essayez avec Safari pour une photo HEIC.'); }
-    const échelle = Math.min(1, LARGEUR_MAX / image.naturalWidth, HAUTEUR_MAX / image.naturalHeight);
-    const toile = document.createElement('canvas');
-    toile.width = Math.max(1, Math.round(image.naturalWidth * échelle));
-    toile.height = Math.max(1, Math.round(image.naturalHeight * échelle));
-    const dessin = toile.getContext('2d');
-    dessin.fillStyle = '#fff';
-    dessin.fillRect(0, 0, toile.width, toile.height);
-    dessin.imageSmoothingQuality = 'high';
-    dessin.drawImage(image, 0, 0, toile.width, toile.height);
-    const blob = await new Promise((fini) => toile.toBlob(fini, 'image/jpeg', 0.82));
-    if (blob === null) throw new Error('La photo n’a pas pu être réduite.');
-    return blob;
-  } finally {
-    URL.revokeObjectURL(adresse);
-  }
+/**
+ * Réduit une image et la refait en JPEG : ses métadonnées, dont la position
+ * GPS, n'y sont plus. Une photo d'un autre site n'est lisible que si ce site
+ * l'autorise (`crossOrigin`).
+ */
+async function réduire(adresse, dUnAutreSite = false) {
+  const image = new Image();
+  if (dUnAutreSite) { image.crossOrigin = 'anonymous'; image.referrerPolicy = 'no-referrer'; }
+  image.src = adresse;
+  await image.decode();
+  const échelle = Math.min(1, LARGEUR_MAX / image.naturalWidth, HAUTEUR_MAX / image.naturalHeight);
+  const toile = document.createElement('canvas');
+  toile.width = Math.max(1, Math.round(image.naturalWidth * échelle));
+  toile.height = Math.max(1, Math.round(image.naturalHeight * échelle));
+  const dessin = toile.getContext('2d');
+  dessin.fillStyle = '#fff';
+  dessin.fillRect(0, 0, toile.width, toile.height);
+  dessin.imageSmoothingQuality = 'high';
+  dessin.drawImage(image, 0, 0, toile.width, toile.height);
+  const blob = await new Promise((fini) => toile.toBlob(fini, 'image/jpeg', 0.82));
+  if (blob === null) throw new Error('La photo n’a pas pu être réduite.');
+  return blob;
+}
+
+function choisirLicence(licence) {
+  if (![...$('rLicence').options].some((o) => o.value === licence)) $('rLicence').add(new Option(licence));
+  $('rLicence').value = licence;
+}
+
+/** Le crédit de la photo qu'on est allé télécharger sur un site : il se pose sur le prochain fichier choisi. */
+let créditAttendu = null;
+
+/** Pose une photo réduite dans le formulaire, avec son crédit. `false` si on a changé de recette entre-temps. */
+async function poserLaPhoto(blob, crédit, pour) {
+  const octets = new Uint8Array(await blob.arrayBuffer());
+  const empreinte = new Uint8Array(await crypto.subtle.digest('SHA-256', octets));
+  const marque = [...empreinte.subarray(0, 4)].map((o) => o.toString(16).padStart(2, '0')).join('');
+  if (pour !== formulaireOuvert || $('blocRecette').hidden) return false;
+  photoDuFormulaire = { fichier: null, marque, octets, adresse: URL.createObjectURL(blob) };
+  choisirLicence(crédit?.licence ?? MA_PHOTO);
+  $('rAuteur').value = crédit?.auteur ?? '';
+  $('rSource').value = crédit?.source ?? '';
+  créditAttendu = null;
+  montrerPhoto();
+  return true;
 }
 
 $('rPhoto').addEventListener('change', async () => {
   const fichier = $('rPhoto').files[0];
   if (fichier === undefined) return;
   $('erreurRecette').textContent = '';
-  $('validerRecette').disabled = true;
-  const pour = recetteÉditée;
+  $('validerRecette').disabled = $('validerSuivante').disabled = true;
+  const pour = formulaireOuvert;
+  const adresse = URL.createObjectURL(fichier);
   try {
-    const blob = await réduire(fichier);
-    const octets = new Uint8Array(await blob.arrayBuffer());
-    const empreinte = new Uint8Array(await crypto.subtle.digest('SHA-256', octets));
-    const marque = [...empreinte.subarray(0, 4)].map((o) => o.toString(16).padStart(2, '0')).join('');
-    // Le formulaire a pu changer de recette pendant la réduction.
-    if (pour !== recetteÉditée || $('blocRecette').hidden) return;
-    photoDuFormulaire = { fichier: null, marque, octets, adresse: URL.createObjectURL(blob) };
-    // Une autre photo, un autre crédit.
-    $('rLicence').value = MA_PHOTO;
-    $('rAuteur').value = '';
-    $('rSource').value = '';
-    montrerPhoto();
+    let blob;
+    try { blob = await réduire(adresse); } catch { throw new Error('Ce navigateur ne sait pas lire cette image. Exportez-la en JPEG, ou essayez avec Safari pour une photo HEIC.'); }
+    await poserLaPhoto(blob, créditAttendu, pour);
   } catch (e) {
     $('rPhoto').value = '';
     $('erreurRecette').textContent = messageDe(e);
   } finally {
-    $('validerRecette').disabled = false;
+    URL.revokeObjectURL(adresse);
+    $('validerRecette').disabled = $('validerSuivante').disabled = false;
   }
+});
+
+// ——— La recherche de photos libres ———
+
+/*
+ * Les sources de l'app (`src/photo/libres/` : Wikidata pour comprendre le
+ * plat, Wikimedia Commons et Openverse pour les photos), plus Pexels et
+ * Pixabay avec une clé gratuite. La photo choisie est **copiée** dans le dépôt,
+ * réduite, avec son crédit.
+ *
+ * Trois banques n'ont pas d'accès automatique et refusent les requêtes d'une
+ * page (Foodiesfeed, Burst, Kaboompics, vérifié le 20/12/2026). Unsplash en a
+ * un, mais il impose d'afficher l'image depuis ses serveurs, donc sans copie :
+ * l'app ne pourrait pas la montrer hors ligne. On y va par un lien.
+ */
+const CLASSES_ALIMENTAIRES = ['Q2095', 'Q8195619', 'Q746549', 'Q19861951', 'Q25403900', 'Q40050', 'Q41415', 'Q13276'];
+const MOTS_VIDES = new Set(('a au aux avec d de des du en et l la le les ma mon pour sans sur un une classique express facile leger legere light maison minute '
+  + 'moelleuse moelleux rapide recette simple traditionnel traditionnelle facon').split(' '));
+/** Ce qui n'est pas la photo d'un plat : gravures, vaisselle, champs, emballages (`src/photo/libres/pertinence.ts`). */
+const HORS_SUJET = /\b(?:siecle|century|gravure|engraving|etching|lithograph|peinture|painting|tableau|dessin|drawing|illustration|sketch|aquarelle|watercolou?r|portrait|affiche|poster|timbre|stamp|postcard|carte postale|logo|recipiente|recipient|cookware|ustensile|utensil|pottery|poterie|ceramic|ceramique|museum|musee|statue|sculpture|low quality|deshabille|nude|flower|fleur|blossom|flora|field|champ|plantation|crop|harvest|recolte|brand|package|packaging|emballage|supermarket|supermarche)s?\b/;
+/** Le mot anglais de quelques termes de cuisine (`src/photo/libres/glossaire.ts`, complété). */
+const GLOSSAIRE = Object.fromEntries((`poulet chicken|volaille poultry|dinde turkey|canard duck|boeuf beef|veau veal|agneau lamb|porc pork|jambon ham|lardon bacon|saucisse sausage|poisson fish
+|saumon salmon|thon tuna|cabillaud cod|crevette shrimp|moule mussel|oeuf egg|courgette zucchini|aubergine eggplant|poivron pepper|tomate tomato|patate potato|pomme apple|carotte carrot
+|champignon mushroom|epinard spinach|poireau leek|oignon onion|ail garlic|chou cabbage|brocoli broccoli|potiron pumpkin|citrouille pumpkin|courge squash|butternut butternut|haricot bean
+|lentille lentil|pois pea|chiche chickpea|olive olive|citron lemon|herbe herb|pate pasta|riz rice|nouille noodle|semoule couscous|pain bread|fromage cheese|chevre goat|lait milk|creme cream
+|beurre butter|chocolat chocolate|fraise strawberry|framboise raspberry|poire pear|banane banana|coco coconut|miel honey|caramel caramel|salade salad|soupe soup|veloute soup|tarte tart|gateau cake
+|brochette skewer|tajine tagine|farci stuffed|farcie stuffed|roti roast|grille grilled|marine marinated|epice spicy|doux sweet|douce sweet|blanc white|asperge asparagus|dorade bream|pistache pistachio
+|romarin rosemary|lasagne lasagna|mozzarella mozzarella|ricotta ricotta|risotto risotto|crouton crouton|filet fillet|noisette hazelnut|amande almond|avocat avocado|concombre cucumber|burger burger|pizza pizza`)
+  .replace(/\n/g, '').split('|').map((paire) => paire.split(' ')));
+
+const aplatir = (texte) => sansAccent(texte).replace(/æ/g, 'ae').replace(/[^a-z0-9]+/g, ' ').trim();
+const motsSignificatifs = (texte) => aplatir(texte).split(' ').filter((m) => m.length > 1 && !MOTS_VIDES.has(m));
+const singulier = (mot) => (/(?:aux|[^aeiou]s|es)$/.test(mot) && mot.length > 3 ? mot.slice(0, -1) : mot);
+const texteDeHtml = (html) => (new DOMParser().parseFromString(String(html ?? ''), 'text/html').body.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+class ErreurDeBanque extends Error {}
+
+async function interroger(base, paramètres, entêtes = {}) {
+  let réponse;
+  try {
+    réponse = await fetch(`${base}?${new URLSearchParams(paramètres)}`, { headers: entêtes, signal: AbortSignal.timeout(12000) });
+  } catch { throw new ErreurDeBanque('ne répond pas'); }
+  if (réponse.status === 400 || réponse.status === 401 || réponse.status === 403) throw new ErreurDeBanque('refuse la demande (clé à vérifier ?)');
+  if (réponse.status === 429) throw new ErreurDeBanque('trop de demandes, réessayez plus tard');
+  if (!réponse.ok) throw new ErreurDeBanque(`a répondu ${réponse.status}`);
+  const corps = await réponse.json();
+  if (corps?.error?.info) throw new ErreurDeBanque('est trop occupée, réessayez');
+  return corps;
+}
+
+const WIKIDATA = 'https://www.wikidata.org/w/api.php';
+const COMMONS = 'https://commons.wikimedia.org/w/api.php';
+
+/** Seuls, ces mots ne disent pas le plat : « Crème de butternut » ne se cherche pas à « crème ». */
+const MOTS_VAGUES = new Set('creme sauce filet dos pave des pate pates salade soupe poelee assiette bol duo trio mini petit petite'.split(' '));
+
+/** Les morceaux du titre à reconnaître, du plus long au plus court, son début d'abord. */
+function morceauxDuTitre(titre) {
+  const mots = titre.split(/[\s,;:()]+/).filter((m) => m !== '');
+  const morceaux = [];
+  for (let longueur = mots.length; longueur > 0; longueur--) {
+    const bout = mots.slice(0, longueur);
+    if (longueur === 1 && mots.length > 1 && MOTS_VAGUES.has(aplatir(bout[0]))) continue;
+    if (!MOTS_VIDES.has(aplatir(bout[0])) && !MOTS_VIDES.has(aplatir(bout[longueur - 1]))) morceaux.push(bout.join(' '));
+  }
+  return morceaux.slice(0, 4);
+}
+
+/** Le plat que désigne le titre, d'après Wikidata : son nom anglais et sa catégorie de photos. `null` s'il n'est pas reconnu. */
+async function reconnaîtreLePlat(titre) {
+  for (const morceau of morceauxDuTitre(titre)) {
+    const formes = new Set([morceau, morceau.split(' ').map(singulier).join(' ')]);
+    for (const forme of formes) {
+      const { search = [] } = await interroger(WIKIDATA, { origin: '*', action: 'wbsearchentities', search: forme, language: 'fr', uselang: 'fr', type: 'item', limit: '20', format: 'json' });
+      const exacts = search.filter((e) => e.match !== undefined && aplatir(e.match.text) === aplatir(forme) && /^Q\d+$/.test(e.id)).map((e) => e.id);
+      if (exacts.length === 0) continue;
+      const requête = `SELECT DISTINCT ?item WHERE { VALUES ?item { ${exacts.map((id) => `wd:${id}`).join(' ')} } VALUES ?classe { ${CLASSES_ALIMENTAIRES.map((id) => `wd:${id}`).join(' ')} } ?item wdt:P31?/wdt:P279* ?classe . }`;
+      const { results } = await interroger('https://query.wikidata.org/sparql', { query: requête, format: 'json' });
+      const aliments = new Set(results.bindings.map((l) => l.item.value.replace(/^.*\//, '')));
+      const id = exacts.find((e) => aliments.has(e));
+      if (id === undefined) continue;
+      const { entities } = await interroger(WIKIDATA, { origin: '*', action: 'wbgetentities', ids: id, props: 'claims|labels', languages: 'fr|en', format: 'json' });
+      // Un nom d'espèce (P225) désigne l'animal ou la plante : sa catégorie montre des dorades vivantes, pas un plat.
+      if (entities[id].claims?.P225 !== undefined) return null;
+      return { anglais: entities[id].labels?.en?.value ?? null, catégorie: entities[id].claims?.P373?.[0]?.mainsnak.datavalue?.value ?? null };
+    }
+  }
+  return null;
+}
+
+/** La recherche en anglais : le nom du plat, puis les mots du titre que le glossaire connaît. */
+function enAnglais(texte, plat) {
+  const traduits = motsSignificatifs(texte).map((m) => GLOSSAIRE[m] ?? GLOSSAIRE[singulier(m)]).filter((m) => m !== undefined);
+  const mots = [...new Set([...(plat?.anglais ? aplatir(plat.anglais).split(' ') : []), ...traduits])].slice(0, 4);
+  return mots.length === 0 ? null : mots.join(' ');
+}
+
+function licenceCommons(code) {
+  if (code === 'cc0') return 'CC0';
+  if (code === 'pd') return 'Domaine public';
+  const by = /^cc-by(-sa)?-(\d(?:\.\d)?)$/.exec(code ?? '');
+  return by === null ? null : `CC BY${by[1] === undefined ? '' : '-SA'} ${by[2]}`;
+}
+
+const FICHIERS_COMMONS = { origin: '*', action: 'query', prop: 'imageinfo', iiprop: 'url|mime|size|extmetadata', iiurlwidth: '330', iiextmetadatafilter: 'License|Artist|ImageDescription', formatversion: '2', format: 'json' };
+
+async function chercherCommons({ texte, plat, anglais }) {
+  const recherches = [];
+  if (plat?.catégorie) recherches.push({ generator: 'categorymembers', gcmtitle: `Category:${plat.catégorie}`, gcmtype: 'file', gcmlimit: '50' });
+  for (const q of new Set([motsSignificatifs(texte).join(' '), anglais].filter((m) => m))) recherches.push({ generator: 'search', gsrnamespace: '6', gsrsearch: `${q} filetype:bitmap`, gsrlimit: '20' });
+  const lues = await Promise.allSettled(recherches.map((r) => interroger(COMMONS, { ...FICHIERS_COMMONS, ...r })));
+  if (lues.every((l) => l.status === 'rejected')) throw lues[0].reason;
+  const mots = [...motsSignificatifs(texte).map(singulier), ...(anglais ?? '').split(' ')].filter((m) => m.length > 2);
+  const vues = new Map();
+  for (const page of lues.flatMap((l) => (l.status === 'fulfilled' ? l.value.query?.pages ?? [] : []))) {
+    const info = page.imageinfo?.[0];
+    const licence = licenceCommons(info?.extmetadata?.License?.value);
+    if (info === undefined || licence === null || !/^image\/(?:jpeg|png)$/.test(info.mime) || info.width < 500) continue;
+    const auteur = texteDeHtml(info.extmetadata.Artist?.value).slice(0, 80) || null;
+    const nom = page.title.replace(/^File:/, '').replace(/\.\w+$/, '');
+    if ((auteur === null && licence.startsWith('CC BY')) || HORS_SUJET.test(aplatir(`${nom} ${texteDeHtml(info.extmetadata.ImageDescription?.value)}`))) continue;
+    const score = new Set(mots.filter((m) => aplatir(nom).includes(m))).size;
+    vues.set(page.title, { titre: nom, vignette: info.thumburl, licence, auteur, source: info.descriptionurl, score, grande: async () => {
+      const lu = await interroger(COMMONS, { ...FICHIERS_COMMONS, iiurlwidth: '960', titles: page.title });
+      return lu.query.pages[0].imageinfo[0].thumburl;
+    } });
+  }
+  return [...vues.values()].sort((a, b) => b.score - a.score).slice(0, 16);
+}
+
+async function chercherOpenverse({ texte, anglais }) {
+  const q = anglais ?? motsSignificatifs(texte).slice(0, 4).join(' ');
+  if (q === '') return [];
+  const demander = async (mots) => (await interroger('https://api.openverse.org/v1/images/', { q: mots, license: 'cc0,pdm,by,by-sa', mature: 'false', page_size: '20' })).results ?? [];
+  let results = await demander(q);
+  // Tous les mots sont exigés : s'il ne reste presque rien, les deux premiers suffisent.
+  const court = q.split(' ').slice(0, 2).join(' ');
+  if (results.length < 4 && court !== q) results = [...results, ...(await demander(court)).filter((r) => !results.some((autre) => autre.id === r.id))];
+  return results.flatMap((r) => {
+    const licence = r.license === 'cc0' ? 'CC0' : r.license === 'pdm' ? 'Domaine public' : r.license === 'by' || r.license === 'by-sa' ? `CC ${r.license.toUpperCase()}${r.license_version ? ` ${r.license_version}` : ''}` : null;
+    const auteur = texteDeHtml(r.creator).slice(0, 80) || null;
+    if (licence === null || (auteur === null && licence.startsWith('CC BY')) || !adresseWeb(r.foreign_landing_url) || HORS_SUJET.test(aplatir(r.title ?? ''))) return [];
+    return [{ titre: r.title ?? '', vignette: r.thumbnail, licence, auteur, source: r.foreign_landing_url, grande: async () => r.url }];
+  });
+}
+
+async function chercherPexels({ texte }) {
+  const { photos = [] } = await interroger('https://api.pexels.com/v1/search', { query: texte, locale: 'fr-FR', per_page: '16' }, { Authorization: clésPhotos.pexels });
+  return photos.map((p) => ({ titre: p.alt ?? '', vignette: p.src.medium, licence: 'Licence Pexels', auteur: p.photographer || null, source: p.url, grande: async () => p.src.large2x }));
+}
+
+/** Pixabay demande de garder ses réponses 24 heures. */
+const CLÉ_PIXABAY = 'shopneat.pixabay';
+async function chercherPixabay({ texte }) {
+  const q = texte.slice(0, 100);
+  let gardées = {};
+  try { gardées = JSON.parse(localStorage.getItem(CLÉ_PIXABAY)) ?? {}; } catch { /* un cache illisible se refait */ }
+  const fraîches = Object.fromEntries(Object.entries(gardées).filter(([, g]) => Date.now() - g.le < 24 * 3600 * 1000).slice(-30));
+  let hits = fraîches[q]?.hits;
+  if (hits === undefined) {
+    const lu = await interroger('https://pixabay.com/api/', { key: clésPhotos.pixabay, q, lang: 'fr', image_type: 'photo', category: 'food', safesearch: 'true', per_page: '16' });
+    hits = (lu.hits ?? []).map(({ tags, webformatURL, largeImageURL, user, pageURL }) => ({ tags, webformatURL, largeImageURL, user, pageURL }));
+    fraîches[q] = { le: Date.now(), hits };
+    try { localStorage.setItem(CLÉ_PIXABAY, JSON.stringify(fraîches)); } catch { /* plein : tant pis pour le cache */ }
+  }
+  return hits.map((h) => ({ titre: h.tags, vignette: h.webformatURL.replace('_640', '_340'), licence: 'Licence Pixabay', auteur: h.user || null, source: h.pageURL, grande: async () => h.largeImageURL }));
+}
+
+const BANQUES = [
+  { nom: 'Wikimedia Commons', site: 'https://commons.wikimedia.org', chercher: chercherCommons },
+  { nom: 'Openverse', site: 'https://openverse.org', chercher: chercherOpenverse },
+  { nom: 'Pexels', site: 'https://www.pexels.com', clé: 'pexels', chercher: chercherPexels },
+  { nom: 'Pixabay', site: 'https://pixabay.com', clé: 'pixabay', chercher: chercherPixabay },
+];
+
+/** Les banques où l'on va soi-même. Leurs recherches comprennent surtout l'anglais. */
+const SITES_DE_PHOTOS = [
+  { nom: 'Foodiesfeed', licence: 'Licence Foodiesfeed', adresse: (q) => `https://www.foodiesfeed.com/search?q=${q}` },
+  { nom: 'Unsplash', licence: 'Licence Unsplash', adresse: (q) => `https://unsplash.com/s/photos/${q}` },
+  { nom: 'Burst', licence: 'Licence Burst', adresse: (q) => `https://www.shopify.com/stock-photos/photos/search?q=${q}` },
+  { nom: 'Kaboompics', licence: 'Licence Kaboompics', adresse: (q) => `https://kaboompics.com/gallery?search=${q}`, note: ' Évitez les photos marquées « Editorial Use Only ».' },
+];
+
+/** Change à chaque formulaire ouvert, et à chaque recherche : une réponse tardive ne se pose pas sur une autre recette. */
+let formulaireOuvert = 0;
+let rechercheEnCours = 0;
+
+const direPhotos = (texte, genre) => dire(texte, genre, 'étatPhotos');
+
+function liensVersLesSites(requête) {
+  $('liensPhotos').replaceChildren(...SITES_DE_PHOTOS.map((site) => {
+    const lien = document.createElement('a');
+    lien.href = site.adresse(encodeURIComponent(requête));
+    lien.target = '_blank';
+    lien.rel = 'noopener noreferrer';
+    lien.textContent = `${site.nom} ↗`;
+    lien.className = 'petitTexte';
+    lien.addEventListener('click', () => {
+      créditAttendu = { licence: site.licence, auteur: null, source: '' };
+      direPhotos(`Téléchargez la photo sur ${site.nom}, choisissez-la dans « Fichier », puis collez l’adresse de sa page.${site.note ?? ''}`);
+    });
+    return lien;
+  }));
+}
+
+function tuile(photo, nomDeLaBanque) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  const image = document.createElement('img');
+  image.loading = 'lazy';
+  image.alt = '';
+  image.referrerPolicy = 'no-referrer';
+  image.src = photo.vignette;
+  const légende = document.createElement('span');
+  légende.textContent = [photo.auteur, photo.licence].filter((m) => m !== null).join(' · ');
+  b.title = photo.titre;
+  b.setAttribute('aria-label', `Prendre cette photo de ${nomDeLaBanque} : ${photo.titre || 'sans titre'}, ${légende.textContent}`);
+  b.append(image, légende);
+  b.addEventListener('click', () => void prendreLaPhoto(photo, nomDeLaBanque));
+  return b;
+}
+
+async function prendreLaPhoto(photo, nomDeLaBanque) {
+  const pour = formulaireOuvert;
+  const crédit = { licence: photo.licence, auteur: photo.auteur, source: photo.source };
+  direPhotos('Copie de la photo…');
+  try {
+    if (!await poserLaPhoto(await réduire(await photo.grande(), true), crédit, pour)) return;
+    $('rPhoto').value = '';
+    direPhotos(`Photo de ${nomDeLaBanque} prise, crédit rempli.`, 'ok');
+    $('blocAperçu').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch {
+    if (pour !== formulaireOuvert) return;
+    // Le site d'origine ne laisse pas copier son image d'ici : on passe par un fichier, crédit déjà prêt.
+    créditAttendu = crédit;
+    direPhotos('Cette photo ne se laisse pas copier d’ici. ', 'erreur');
+    const lien = document.createElement('a');
+    lien.href = photo.source;
+    lien.target = '_blank';
+    lien.rel = 'noopener noreferrer';
+    lien.textContent = 'Ouvrez sa page';
+    $('étatPhotos').append(lien, ', téléchargez-la, puis choisissez-la dans « Fichier » : son crédit se remplira.');
+  }
+}
+
+async function lancerLaRecherche() {
+  const texte = $('pTexte').value.trim();
+  if (texte === '') { direPhotos('Dites ce que vous cherchez.', 'erreur'); return; }
+  const n = ++rechercheEnCours;
+  $('résultatsPhotos').replaceChildren();
+  direPhotos('Recherche…');
+  let plat = null;
+  try { plat = await reconnaîtreLePlat(texte); } catch { /* sans Wikidata, on cherche avec les mots du titre */ }
+  if (n !== rechercheEnCours) return;
+  const anglais = enAnglais(texte, plat);
+  liensVersLesSites(anglais ?? texte);
+  const actives = BANQUES.filter((b) => b.clé === undefined || clésPhotos[b.clé]);
+  let trouvées = 0;
+  await Promise.all(actives.map(async (banque) => {
+    const bloc = document.createElement('section');
+    const titre = document.createElement('p');
+    titre.className = 'petitTexte';
+    const lien = document.createElement('a');
+    lien.href = banque.site;
+    lien.target = '_blank';
+    lien.rel = 'noopener noreferrer';
+    lien.textContent = banque.nom;
+    const suite = document.createElement('span');
+    suite.textContent = ' : recherche…';
+    titre.append(lien, suite);
+    bloc.append(titre);
+    $('résultatsPhotos').append(bloc);
+    try {
+      const photos = await banque.chercher({ texte, plat, anglais });
+      if (n !== rechercheEnCours) return;
+      trouvées += photos.length;
+      suite.textContent = photos.length === 0 ? ' : rien trouvé' : ` : ${pluriel(photos.length, 'photo')}`;
+      if (photos.length > 0) {
+        const grille = document.createElement('div');
+        grille.className = 'photos';
+        grille.append(...photos.map((p) => tuile(p, banque.nom)));
+        bloc.append(grille);
+      }
+    } catch (e) {
+      suite.textContent = ` : ${e instanceof ErreurDeBanque ? e.message : 'réponse illisible'}`;
+    }
+  }));
+  if (n !== rechercheEnCours) return;
+  const sans = BANQUES.filter((b) => b.clé !== undefined && !clésPhotos[b.clé]).map((b) => b.nom);
+  direPhotos(`${trouvées === 0 ? 'Rien trouvé : essayez un nom de plat plus court.' : `${pluriel(trouvées, 'photo')}${anglais === null ? '' : `, cherchées aussi avec « ${anglais} »`}. Touchez-en une pour la prendre.`}${sans.length === 0 ? '' : ` ${sans.join(' et ')} : clé à ajouter plus bas.`}`);
+}
+
+function ouvrirLaRecherche(lancer) {
+  $('blocPhotos').hidden = false;
+  $('chercherPhoto').setAttribute('aria-expanded', 'true');
+  if ($('pTexte').value.trim() === '') $('pTexte').value = $('rTitre').value.trim();
+  liensVersLesSites($('pTexte').value.trim());
+  montrerLesClés();
+  if (lancer && $('pTexte').value.trim() !== '') void lancerLaRecherche();
+}
+
+function fermerLaRecherche() {
+  rechercheEnCours += 1;
+  créditAttendu = null;
+  $('blocPhotos').hidden = true;
+  $('chercherPhoto').setAttribute('aria-expanded', 'false');
+  $('résultatsPhotos').replaceChildren();
+  direPhotos('');
+}
+
+$('chercherPhoto').addEventListener('click', () => { if ($('blocPhotos').hidden) ouvrirLaRecherche(true); else fermerLaRecherche(); });
+$('pLancer').addEventListener('click', () => void lancerLaRecherche());
+// Entrée, dans ce bloc, cherche ; elle n'enregistre pas la recette.
+$('blocPhotos').addEventListener('keydown', (évènement) => {
+  if (évènement.key !== 'Enter' || !(évènement.target instanceof HTMLInputElement)) return;
+  évènement.preventDefault();
+  if (évènement.target === $('pTexte')) void lancerLaRecherche(); else $('garderClés').click();
+});
+
+function montrerLesClés() {
+  for (const [id, nom] of [['cléPexels', 'pexels'], ['cléPixabay', 'pixabay']]) {
+    $(id).value = '';
+    $(id).placeholder = clésPhotos[nom] ? 'Enregistrée' : '';
+  }
+  $('effacerClés').hidden = !clésPhotos.pexels && !clésPhotos.pixabay;
+}
+
+async function changerLesClés(neuves) {
+  clésPhotos = neuves;
+  await sceller(coffreOuvert);
+  montrerLesClés();
+}
+
+$('garderClés').addEventListener('click', async () => {
+  const pexels = $('cléPexels').value.trim();
+  const pixabay = $('cléPixabay').value.trim();
+  if (pexels === '' && pixabay === '') { $('étatClés').textContent = 'Collez au moins une clé.'; return; }
+  await changerLesClés({ ...clésPhotos, ...(pexels === '' ? {} : { pexels }), ...(pixabay === '' ? {} : { pixabay }) });
+  $('étatClés').textContent = 'Enregistré.';
+  if ($('pTexte').value.trim() !== '') void lancerLaRecherche();
+});
+$('effacerClés').addEventListener('click', async () => {
+  await changerLesClés({});
+  localStorage.removeItem(CLÉ_PIXABAY);
+  $('étatClés').textContent = 'Clés effacées de ce navigateur.';
 });
 
 /** « Crème brûlée à l'œuf » → `creme-brulee-a-l-oeuf`, numéroté s'il est déjà pris. */
@@ -1219,7 +2208,12 @@ $('formulaireRecette').addEventListener('submit', (évènement) => {
     photo: null,
     affichee: $('rAffichée').checked,
   };
+  if ($('rCollection').value !== '') r.collection = $('rCollection').value;
+  if ($('rOrigine').value === 'source') {
+    r.source = { auteur: $('tAuteur').value.trim(), licence: $('tLicence').value, adresse: $('tAdresse').value.trim(), date: $('tDate').value === '' ? null : $('tDate').value, adaptee: $('tAdapté').checked };
+  }
   const erreur = titre === '' ? 'Il manque le titre.'
+    : r.categorie === '' ? 'Choisissez une catégorie.'
     : recettes.some((autre) => autre !== recetteÉditée && autre.titre.toLowerCase() === titre.toLowerCase()) ? 'Une autre recette porte déjà ce titre.'
     : !dateValide(r.arrivee) ? 'Il manque la date d’arrivée.'
     : !entierPositif(r.portions, 1) ? 'Indiquez le nombre de portions (1 ou plus).'
@@ -1227,6 +2221,8 @@ $('formulaireRecette').addEventListener('submit', (évènement) => {
     : $('rCuisson').validity.badInput || (r.cuisson !== null && !entierPositif(r.cuisson, 0)) ? 'La cuisson est un nombre de minutes, ou reste vide.'
     : r.ingredients.length === 0 ? 'Il manque les ingrédients.'
     : r.etapes.length === 0 ? 'Il manque les étapes.'
+    : r.source !== undefined && r.source.auteur === '' ? 'Indiquez l’auteur à citer pour le texte.'
+    : r.source !== undefined && !adresseWeb(r.source.adresse) ? 'Indiquez la page d’origine du texte (https://…).'
     : photoDuFormulaire === null || mienne ? null
     : auteur === '' && $('rLicence').value.startsWith('CC BY') ? 'Une photo CC BY doit citer son auteur.'
     : !adresseWeb(source) ? 'Indiquez la page d’origine de la photo (https://…).'
@@ -1241,10 +2237,294 @@ $('formulaireRecette').addEventListener('submit', (évènement) => {
     }
     r.photo = { fichier, auteur: auteur === '' ? null : auteur, licence: $('rLicence').value, source: source === '' ? null : source };
   }
+  // La suivante se cherche avant d'enregistrer : avec sa photo, la recette peut sortir du filtre.
+  let suivante = null;
+  const veutLaSuivante = évènement.submitter?.id === 'validerSuivante';
+  if (veutLaSuivante) {
+    const filtrées = recettesFiltrées();
+    suivante = filtrées.slice(filtrées.indexOf(recetteÉditée) + 1).find((autre) => autre.photo === null) ?? null;
+  }
   if (recetteÉditée === null) recettes.push(r); else recettes[recettes.indexOf(recetteÉditée)] = r;
   finirLaRecette();
   marquerRecettes(true);
   afficherRecettes();
+  if (suivante !== null) { chercherSaPhoto(suivante); return; }
+  if (veutLaSuivante) direRecettes('C’était la dernière recette sans photo de cette liste. Changements à publier.');
+  $('panneauRecettes').scrollIntoView({ behavior: 'smooth' });
+});
+
+// ——— L'import d'un fichier de recettes ———
+
+/*
+ * Deux fichiers sont compris : un fichier au format de `recettes.json`, et le
+ * jeu de données « Recettes de chefs pour professionnels » de METRO France
+ * (data.gouv.fr, `metro_chef_recipes.json`). Rien n'est publié par l'import :
+ * les recettes choisies arrivent **décochées** dans la liste, à relire.
+ */
+
+/** Le fichier METRO ne porte pas sa date : c'est celle de sa fiche sur data.gouv.fr. */
+const DATE_METRO = '2026-10-06';
+const ASSAISONNEMENTS = new Set(['sel', 'sel fin', 'poivre', 'poivre blanc', 'poivre noir', 'muscade', 'piment', 'fleur de sel']);
+const UNITÉS_AVEC_DE = /^(?:[kmcd]?g|[mcd]?l|c\. à (?:soupe|café)|(?:petites?|grandes?|belles?)? ?(?:gousse|botte|bouquet|branche|brin|tranche|feuille|filet|boîte|boite|verre|pincée|noix|cube|sachet|tête|tete|boule|pot|brique|paquet|barquette)s?)$/i;
+
+const enMinuscule = (texte) => (/^\p{Lu}(?!\p{Lu})/u.test(texte) ? texte.charAt(0).toLowerCase() + texte.slice(1) : texte);
+const avecDe = (nom) => (/^(?:[aeiouàâéèêëîïôûœæ]|huile|huître|huitre|herbe)/i.test(nom) ? `d’${nom}` : `de ${nom}`);
+
+/** Une ligne METRO (« 20g », « Beurre doux ») en lignes de recette (« 20 g de beurre doux »). */
+function lignesMetro({ quantity, ingredient }) {
+  const nom = enMinuscule(String(ingredient ?? '').replace(/\bMETRO CHEF\b/gi, '').replace(/^\s*[-–—]\s*/, '').replace(/^(?:de |d['’])/i, '')
+    // Une faute du fichier que l'app lirait comme des pommes de terre.
+    .replace(/\bpatates? douces?\b/gi, (écrit) => (/^patates/i.test(écrit) ? 'patates douces' : 'patate douce')).replace(/'/g, '’').replace(/\s+/g, ' ').trim());
+  if (nom === '') return [];
+  let quantité = String(quantity ?? '').replace(/\s+/g, ' ').trim();
+  if (/^(?:p\.?m\.?|q\.?s\.?)$/i.test(quantité)) quantité = '';
+  if (quantité === '') {
+    const morceaux = nom.split(/\s*(?:,|\/|\bet\b)\s*/i).map(enMinuscule);
+    return morceaux.length > 1 && morceaux.every((m) => ASSAISONNEMENTS.has(m)) ? morceaux : [nom];
+  }
+  const coupée = /^((?:\d+\s*[àx-]\s*)?\d+(?:[.,/]\d+)?|[½¼¾])\s*(.*)$/u.exec(quantité);
+  if (coupée === null) return [`${quantité} ${nom}`];
+  const unité = coupée[2].trim()
+    .replace(/^(?:càs|c\.?\s?à\.?\s?s\.?|cuil(?:\.|lères?)? à soupe|cas)$/i, 'c. à soupe')
+    .replace(/^(?:càc|c\.?\s?à\.?\s?c\.?|cuil(?:\.|lères?)? à café|cac)$/i, 'c. à café')
+    .replace(/^L$/, 'l').replace(/^(?:pièces?|pces?|pcs?|unités?)$/i, '');
+  if (unité === '') return [`${coupée[1]} ${nom}`];
+  if (UNITÉS_AVEC_DE.test(unité)) return [`${coupée[1]} ${unité.toLowerCase()} ${avecDe(nom)}`];
+  return [`${coupée[1]} ${unité} ${nom}`];
+}
+
+/** « POUR LA GANACHE » → « Pour la ganache : ». */
+function titreDePartie(section) {
+  const net = section.replace(/\s*:\s*$/, '').replace(/'/g, '’').replace(/\s+/g, ' ').trim().toLocaleLowerCase('fr');
+  return `${net.charAt(0).toLocaleUpperCase('fr')}${net.slice(1)} :`;
+}
+
+function minutesMetro({ minutes, text }) {
+  if (entierPositif(minutes, 1)) return minutes;
+  // Les cocktails se comptent en secondes (« 50s », « moins d'1 min ») : une minute, la plus petite durée de l'app.
+  if (/^\D*\d+\s*s(?:ec(?:ondes?)?)?$/i.test((text ?? '').trim()) || /^moins d.1 min$/i.test((text ?? '').trim())) return 1;
+  // « 45 min (2h de repos) », « 1h30 min + 7h cuisson » : le repos ne compte pas, la cuisson s'ajoute.
+  let total = 0;
+  for (const morceau of (text ?? '').replace(/\([^)]*\)/g, '').replace(/cuisson/i, '').split('+')) {
+    const lu = /^\s*(?:(\d+)\s*h(?:eures?)?)?\s*(?:(\d+)\s*(?:min|mn)?)?\s*$/i.exec(morceau);
+    if (lu === null || (lu[1] === undefined && lu[2] === undefined)) return null;
+    total += Number(lu[1] ?? 0) * 60 + Number(lu[2] ?? 0);
+  }
+  return total || null;
+}
+
+const phrase = (texte) => { const net = texte.replace(/'/g, '’').replace(/\s+/g, ' ').trim(); return net === '' || /[.!?…:]$/.test(net) ? net : `${net}.`; };
+
+/** Une recette METRO en `{ rubrique, recette }`, ou `{ rubrique, titre, raison }` si elle ne peut pas entrer. */
+function depuisMetro(m) {
+  const rubrique = m.category?.fr ?? 'Autres';
+  const titre = String(m.title ?? '').replace(/\s+/g, ' ').trim();
+  const refuser = (raison) => ({ rubrique, titre, raison });
+  if (!entierPositif(m.servings, 1)) return refuser('nombre de portions absent du fichier');
+  const minutes = minutesMetro(m.duration ?? {});
+  if (minutes === null) return refuser('durée absente ou illisible dans le fichier');
+
+  const ingredients = [];
+  let partie = null;
+  for (const i of m.ingredients ?? []) {
+    const section = (i.section ?? '').trim();
+    if (section !== '' && section !== partie) ingredients.push(titreDePartie(section));
+    partie = section === '' ? partie : section;
+    ingredients.push(...lignesMetro(i));
+  }
+  // Les étapes METRO sont des phrases : celles d'une même partie font une étape.
+  const etapes = [];
+  let précédente = null;
+  for (const e of m.steps ?? []) {
+    const texte = phrase(String(e.text ?? ''));
+    if (texte === '') continue;
+    const section = (e.section ?? '').trim();
+    if (section !== '' && section === précédente) etapes[etapes.length - 1] += ` ${texte}`;
+    else etapes.push(texte);
+    précédente = section;
+  }
+  const recette = {
+    id: '', titre,
+    categorie: rubrique === 'Desserts' ? 'dessert' : rubrique === 'Cocktails' ? 'cocktail' : rubrique === 'Sauces' ? 'sauce' : rubrique === 'Planches apéritives' || /^(?:salade|soupe|velouté|gaspacho|houmous|crème de)\b/i.test(titre) ? 'entree' : 'plat',
+    portions: m.servings, preparation: minutes, cuisson: null, arrivee: aujourdhui(), ingredients, etapes, photo: null,
+    source: { auteur: `METRO France (metro.fr)${m.chef ? `, recette de ${m.chef}` : ''}`, licence: 'Licence Ouverte 2.0', adresse: String(m.url ?? ''), date: DATE_METRO, adaptee: true },
+    affichee: false,
+  };
+  return recetteValide({ ...recette, id: 'x' }) ? { rubrique, titre, recette } : refuser('recette incomplète dans le fichier');
+}
+
+let catégoriesDuFichier = [];
+
+/** Les candidates d'un fichier, ou `null` s'il n'est d'aucun format connu. */
+function candidatesDuFichier(contenu) {
+  catégoriesDuFichier = [];
+  if (Array.isArray(contenu) && contenu.length > 0 && contenu.every((m) => m !== null && typeof m === 'object' && 'recipe_id' in m)) {
+    // Deux recettes différentes peuvent porter le même titre (« Bœuf wellington ») : la suivante prend le nom de son chef, ou un numéro.
+    const pris = new Set();
+    return contenu.map((m) => {
+      const c = depuisMetro(m);
+      const base = c.titre;
+      for (let n = 1; pris.has(sansAccent(c.titre)); n++) c.titre = `${base} (${n === 1 && m.chef ? m.chef : n + 1})`;
+      pris.add(sansAccent(c.titre));
+      if (c.recette !== undefined) c.recette.titre = c.titre;
+      return c;
+    });
+  }
+  if (contenu !== null && typeof contenu === 'object' && contenu.version === 1 && Array.isArray(contenu.recettes)) {
+    catégoriesDuFichier = catégoriesLues(contenu.categories);
+    return contenu.recettes.map((r) => {
+      const titre = typeof r?.titre === 'string' ? r.titre : 'Sans titre';
+      // Le fichier n'apporte pas les photos elles-mêmes : elles s'ajoutent ensuite.
+      const recette = { ...r, photo: null, arrivee: aujourdhui(), affichee: false };
+      delete recette.collection;
+      return recetteValide(recette) ? { rubrique: catégoriesDuFichier.find((c) => c.id === recette.categorie)?.un ?? libelléCatégorie(recette.categorie), titre, recette } : { rubrique: 'Autres', titre, raison: 'recette illisible' };
+    });
+  }
+  return null;
+}
+
+let candidates = [];
+
+function déjàLà({ recette, titre }) {
+  return recettes.some((r) => r.titre.toLowerCase() === titre.toLowerCase() || (recette.source !== undefined && r.source?.adresse === recette.source.adresse));
+}
+
+function fermerLImport() {
+  candidates = [];
+  $('listeImport').replaceChildren();
+  $('chercherImport').value = '';
+  $('fichierImport').value = '';
+  $('blocImport').hidden = true;
+}
+
+$('importerRecettes').addEventListener('click', () => {
+  // Sans la liste en ligne, on ne saurait pas reconnaître les recettes déjà là.
+  if (idsEnLigne === null) { direRecettes('Rechargez d’abord les recettes : la liste en ligne n’a pas pu être lue.', 'erreur'); return; }
+  $('fichierImport').click();
+});
+
+$('fichierImport').addEventListener('change', async () => {
+  const fichier = $('fichierImport').files[0];
+  if (fichier === undefined) return;
+  let lues = null;
+  let préparée = false;
+  try {
+    const contenu = JSON.parse(await fichier.text());
+    lues = candidatesDuFichier(contenu);
+    // Un fichier au format ShopNeat est déjà une sélection : tout y est choisi d'avance.
+    préparée = !Array.isArray(contenu);
+  } catch { /* le message ci-dessous suffit */ }
+  fermerLImport();
+  if (lues === null) { direRecettes('Ce fichier n’est ni une liste ShopNeat, ni le fichier JSON des recettes METRO.', 'erreur'); return; }
+  candidates = lues.map((c) => {
+    const raison = c.raison ?? (déjàLà(c) ? 'déjà dans la liste' : null);
+    return { ...c, raison, choisie: préparée && raison === null, texte: sansAccent([c.titre, ...(c.recette?.ingredients ?? [])].join(' ')) };
+  });
+  const rubriques = [...new Set(candidates.map((c) => c.rubrique))];
+  $('rubriqueImport').replaceChildren(new Option(`Toutes (${candidates.length})`, ''), ...rubriques.map((r) => new Option(`${r} (${candidates.filter((c) => c.rubrique === r).length})`, r)));
+  const possibles = candidates.filter((c) => c.raison === null).length;
+  $('titreImport').textContent = `Importer depuis ${fichier.name}`;
+  $('résuméImport').textContent = `${pluriel(candidates.length, 'recette')} dans le fichier, dont ${possibles} à importer. Elles arrivent décochées : relisez-les avant de les faire paraître.`;
+  const deMetro = candidates.some((c) => c.recette !== undefined) && candidates.every((c) => c.recette === undefined || c.recette.source?.auteur.startsWith('METRO France'));
+  $('collectionImport').value = deMetro ? 'METRO' : '';
+  afficherLImport();
+  $('blocImport').hidden = false;
+  $('blocImport').scrollIntoView({ behavior: 'smooth' });
+});
+
+const sansAccent = (texte) => texte.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'");
+
+function compterLImport() {
+  const n = candidates.filter((c) => c.choisie).length;
+  $('validerImport').disabled = n === 0;
+  $('validerImport').textContent = n === 0 ? 'Ajouter' : `Ajouter ${pluriel(n, 'recette')}`;
+  const possibles = candidatesVisibles().filter((c) => c.raison === null);
+  $('toutImporter').disabled = possibles.length === 0;
+  $('toutImporter').textContent = possibles.length > 0 && possibles.every((c) => c.choisie) ? 'Tout décocher' : `Cocher les ${possibles.length} affichées`;
+}
+
+function listeSimple(genre, lignes) {
+  const liste = document.createElement(genre);
+  for (const l of lignes) { const li = document.createElement('li'); li.textContent = l; liste.append(li); }
+  return liste;
+}
+
+function candidatesVisibles() {
+  const mots = sansAccent($('chercherImport').value).split(/\s+/).filter((m) => m !== '');
+  const rubrique = $('rubriqueImport').value;
+  return candidates.filter((c) => (rubrique === '' || c.rubrique === rubrique) && mots.every((m) => c.texte.includes(m)));
+}
+
+function afficherLImport() {
+  const visibles = candidatesVisibles();
+  $('listeImport').replaceChildren(...visibles.map((c, rang) => {
+    const li = document.createElement('li');
+    li.className = `àImporter${c.raison === null ? '' : ' impossible'}`;
+    const coche = document.createElement('input');
+    coche.type = 'checkbox';
+    coche.className = 'coche';
+    coche.id = `import-${rang}`;
+    coche.checked = c.choisie;
+    coche.disabled = c.raison !== null;
+    coche.addEventListener('change', () => { c.choisie = coche.checked; compterLImport(); });
+    const textes = document.createElement('label');
+    textes.htmlFor = coche.id;
+    const titre = document.createElement('span');
+    titre.className = 'titre';
+    titre.textContent = c.titre;
+    const détail = document.createElement('span');
+    détail.className = 'detail';
+    détail.textContent = c.raison !== null ? `${c.rubrique} · ${c.raison}`
+      : `${c.rubrique} · ${duréeLisible(c.recette.preparation + (c.recette.cuisson ?? 0))} · ${c.recette.portions} pers. · ${pluriel(c.recette.ingredients.filter((l) => !l.endsWith(':')).length, 'ingrédient')}`;
+    textes.append(titre, détail);
+    li.append(coche, textes);
+    if (c.recette !== undefined) {
+      const voir = document.createElement('details');
+      const intitulé = document.createElement('summary');
+      intitulé.textContent = 'Voir la recette';
+      voir.append(intitulé);
+      voir.addEventListener('toggle', () => { if (voir.open && voir.childElementCount === 1) voir.append(listeSimple('ul', c.recette.ingredients), listeSimple('ol', c.recette.etapes)); });
+      li.append(voir);
+    }
+    return li;
+  }));
+  if (visibles.length === 0) $('listeImport').append(ensembleVide('Aucune recette ne correspond.'));
+  compterLImport();
+}
+
+$('toutImporter').addEventListener('click', () => {
+  const possibles = candidatesVisibles().filter((c) => c.raison === null);
+  const valeur = !possibles.every((c) => c.choisie);
+  for (const c of possibles) c.choisie = valeur;
+  afficherLImport();
+});
+$('chercherImport').addEventListener('input', afficherLImport);
+$('rubriqueImport').addEventListener('change', afficherLImport);
+$('annulerImport').addEventListener('click', fermerLImport);
+
+$('validerImport').addEventListener('click', () => {
+  const neuves = [];
+  const nom = $('collectionImport').value.trim();
+  for (const c of candidates) {
+    // Deux recettes du fichier peuvent porter le même titre : la seconde reste dehors.
+    if (!c.choisie || déjàLà(c)) continue;
+    const libre = c.recette.id !== '' && !recettes.some((r) => r.id === c.recette.id);
+    const neuve = { ...c.recette, id: libre ? c.recette.id : identifiantPour(c.titre, recettes, 'recette') };
+    if (nom !== '') neuve.collection = collectionNommée(nom);
+    recettes.push(neuve);
+    neuves.push(neuve);
+  }
+  compléterLeRangement(neuves, catégoriesDuFichier);
+  fermerLImport();
+  const ajoutées = neuves.length;
+  if (ajoutées === 0) return;
+  marquerRecettes(true);
+  // On montre ce qui vient d'arriver.
+  for (const f of ['fTexte', 'fCatégorie', 'fÉtat', 'fCollection']) $(f).value = '';
+  remplirLesListes();
+  $('fCollection').value = neuves[0].collection ?? '';
+  filtrer();
+  direRecettes(`${pluriel(ajoutées, 'recette')} ajoutée${ajoutées > 1 ? 's' : ''}, décochée${ajoutées > 1 ? 's' : ''}. Relisez, cochez celles à montrer, puis publiez.`);
   $('panneauRecettes').scrollIntoView({ behavior: 'smooth' });
 });
 
@@ -1427,7 +2707,7 @@ function afficherLeChoix() {
     nom.textContent = titre;
     const précision = document.createElement('span');
     précision.className = r === null ? 'detail alerte' : 'detail';
-    précision.textContent = r === null ? 'Introuvable dans les recettes' : `${CATÉGORIES[r.categorie]}${r.affichee ? '' : ' · masquée'}${rang === 0 ? ' · photo de la carte' : ''}`;
+    précision.textContent = r === null ? 'Introuvable dans les recettes' : `${libelléCatégorie(r.categorie)}${r.affichee ? '' : ' · masquée'}${rang === 0 ? ' · photo de la carte' : ''}`;
     textes.append(nom, précision);
     const actions = document.createElement('div');
     actions.className = 'actions';
@@ -1443,7 +2723,7 @@ function afficherLeChoix() {
 
   const ajout = $('sAjout');
   ajout.replaceChildren(new Option('Choisir…', ''));
-  for (const [clé, libellé] of Object.entries(CATÉGORIES)) {
+  for (const { id: clé, un: libellé } of catégories) {
     const groupe = document.createElement('optgroup');
     groupe.label = libellé;
     recettes.filter((r) => r.categorie === clé && !choisies.includes(r.id))
