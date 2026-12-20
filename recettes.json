@@ -3960,16 +3960,21 @@
         "Mettre à colorer au four les ailerons de volaille. Une fois que ces derniers sont bien caramélisés, débarrasser dans une casserole et ajouter de l’eau à hauteur. Porter à ébullition et écumer avant d’ajouter la garniture aromatique : oignons brûlés, carottes, ail. Laisser cuire à petit bouillon pendant 40 min. Passer au chinois fin le bouillon. Clarifier à l’aide des blancs d’œufs. Rectifier l’assaisonnement. Disposer dans une théière le gingembre, la citronnelle et le kafir taillés finement. Porter à ébullition le bouillon et verser dans la théière. Infuser trois minutes avant de servir.",
         "Disposer au fond de l’assiette les légumes wok. Poser l’escalope de foie gras dessus. Disposer quatre fines tranches de thon mariné sur l’escalope de foie gras. Parsemer l’assiette de furikake. Disposer sur le thon : shiso, cébette et fleur d’ail. Une fois l’assiette sur table, venir verser le bouillon autour de la préparation."
       ],
-      "photo": null,
+      "photo": {
+        "fichier": "photos/alliance-foie-gras-thon-marine-legumes-wok-bouillon-citronne-d3c37c82.jpg",
+        "auteur": null,
+        "licence": "Photo ShopNeat",
+        "source": null
+      },
+      "affichee": true,
+      "collection": "metro",
       "source": {
         "auteur": "METRO France (metro.fr), recette de Jean-François Bury",
         "licence": "Licence Ouverte 2.0",
         "adresse": "https://www.metro.fr/inspiration/recette-chef/mer/alliance-fois-gras-thon",
         "date": "2026-10-06",
         "adaptee": true
-      },
-      "affichee": false,
-      "collection": "metro"
+      }
     },
     {
       "id": "asperges-blanches-voilees-de-lard-de-colonnata-couteaux-et-p",
@@ -4246,16 +4251,21 @@
         "Disposer votre poisson et les légumes dans l’assiette. Arroser généreusement le poisson de votre sauce tomate. Déposer les oignons frits sur les légumes.",
         "Vous pouvez remplacer les légumes par des pâtes fraîches parsemées de copeaux de parmesan."
       ],
-      "photo": null,
+      "photo": {
+        "fichier": "photos/bar-a-l-italienne-4ebf5b34.jpg",
+        "auteur": null,
+        "licence": "Photo ShopNeat",
+        "source": null
+      },
+      "affichee": true,
+      "collection": "metro",
       "source": {
         "auteur": "METRO France (metro.fr)",
         "licence": "Licence Ouverte 2.0",
         "adresse": "https://www.metro.fr/inspiration/recette-chef/mer/bar-a-l-italienne",
         "date": "2026-10-06",
         "adaptee": true
-      },
-      "affichee": false,
-      "collection": "metro"
+      }
     },
     {
       "id": "bar-ecume-de-lard-et-legumes-d-ete",
@@ -4805,16 +4815,21 @@
         "Presser les citrons pour en récupérer le jus. Peser et coller à l’agar agar à raison de 2 g au 100 g. Refroidir pour le faire prendre et mixer. La texture doit devenir comme un gel. Réserver en pipette.",
         "Disposer la daurade sur assiette, faire quelques points de gel citron pour l’acidité. Disposer la bille de fenouil rôti et dresser la sauce à part. Décorer avec les pluches de mélisse citron."
       ],
-      "photo": null,
+      "photo": {
+        "fichier": "photos/daurade-au-fenouil-72cfbaff.jpg",
+        "auteur": null,
+        "licence": "Photo ShopNeat",
+        "source": null
+      },
+      "affichee": true,
+      "collection": "metro",
       "source": {
         "auteur": "METRO France (metro.fr), recette de Coline Faulquier",
         "licence": "Licence Ouverte 2.0",
         "adresse": "https://www.metro.fr/inspiration/recette-chef/mer/daurade-fenouil",
         "date": "2026-10-06",
         "adaptee": true
-      },
-      "affichee": false,
-      "collection": "metro"
+      }
     },
     {
       "id": "filet-de-cabillaud-aux-artichauts-et-aux-grenailles",
@@ -6741,10 +6756,10 @@
         "\"Vous pouvez ajouter le classique moutarde et ketchup sur la base de votre pain à burger et glisser dessus quelques feuilles de salade pour plus de croquant et de fraîcheur !\"."
       ],
       "photo": {
-        "fichier": "photos/burger-au-bleu-d-auvergne-fee3543b.jpg",
-        "auteur": "Victor Monthay",
-        "licence": "Licence Unsplash",
-        "source": "https://unsplash.com/fr/photos/burger-brun-sur-assiette-en-ceramique-blanche-B8o1RjCTY-Y"
+        "fichier": "photos/burger-au-bleu-d-auvergne-ca7910c1.jpg",
+        "auteur": null,
+        "licence": "Photo ShopNeat",
+        "source": null
       },
       "affichee": true,
       "collection": "metro",
@@ -6843,16 +6858,21 @@
         "Snacker le foie gras et le filet de bœuf, et mettre au froid. Réaliser le montage bœuf, duxelle, foie gras et truffe comme sur la photo. Etaler la pâte feuilletée, utiliser le rouleau cranté pour faire des incisions. Déposer le bœuf, duxelle, foie gras et truffe au milieu du rectangle. Rabattre la pâte du bas vers le haut et du haut vers le bas et fermer en dessous. Dorer avec un jaune d’œuf et de la crème liquide.",
         "Après cuisson, déposer le feuilletée coupée puis ajouter du jus de bœuf réduit dans l’assiette."
       ],
-      "photo": null,
+      "photo": {
+        "fichier": "photos/boeuf-wellington-nicolas-brousse-f29e94e5.jpg",
+        "auteur": "Vadim Sadovski",
+        "licence": "Licence Unsplash",
+        "source": "https://unsplash.com/fr/photos/une-assiette-de-nourriture-avec-des-carottes-de-la-viande-et-de-la-sauce-68ncXdBAaOY"
+      },
+      "affichee": true,
+      "collection": "metro",
       "source": {
         "auteur": "METRO France (metro.fr), recette de Nicolas Brousse",
         "licence": "Licence Ouverte 2.0",
         "adresse": "https://www.metro.fr/inspiration/recette-chef/viande/boeuf-wellington-nicolas-brousse",
         "date": "2026-10-06",
         "adaptee": true
-      },
-      "affichee": false,
-      "collection": "metro"
+      }
     },
     {
       "id": "canettes-des-dombes-et-compresse-de-cuisses-confites",
@@ -10471,16 +10491,21 @@
         "Trier et laver les herbes puis préparer l’œuf au plat. Trancher le porc cuit et snacker dans une poêle.",
         "Cuire les galettes assez croustillantes sur l’un des côtés. Sur la galette, étaler le porc, la garniture et la réduction puis la rouler."
       ],
-      "photo": null,
+      "photo": {
+        "fichier": "photos/galette-au-sarrasin-et-porc-mijote-12820f70.jpg",
+        "auteur": null,
+        "licence": "Photo ShopNeat",
+        "source": null
+      },
+      "affichee": true,
+      "collection": "metro",
       "source": {
         "auteur": "METRO France (metro.fr)",
         "licence": "Licence Ouverte 2.0",
         "adresse": "https://www.metro.fr/inspiration/recette-chef/asie/galette-sarrasin-porc-mijote",
         "date": "2026-10-06",
         "adaptee": true
-      },
-      "affichee": false,
-      "collection": "metro"
+      }
     },
     {
       "id": "homard-thermidon",
