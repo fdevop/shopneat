@@ -229,6 +229,10 @@
           <label class="large">Photo (adresse d'une image, facultative)
             <input type="url" id="champImage" placeholder="https://…">
           </label>
+          <label class="large">Photo de profil du créateur (adresse d'une image, facultative)
+            <input type="url" id="champPortrait" placeholder="https://…">
+            <span class="petitTexte" style="font-weight:400">Le rond du créateur dans l'app. Une seule suffit pour toutes ses entrées : l'app prend la première qu'elle trouve.</span>
+          </label>
           <label class="ligne large" style="font-weight:400">
             <input type="checkbox" id="champAffichee" class="coche" checked> Paraît dans l'app
           </label>
@@ -598,7 +602,11 @@
  *
  * — `suggestions.json`, onglet « Réseaux Sociaux » (décision du 05/12/2026), au
  *   format que l'app valide (`src/accueil/site.ts`) :
- *   { version: 1, suggestions: [{ nom, reseau, lien, titre, image, affichee }] }
+ *   { version: 1, suggestions: [{ nom, reseau, lien, titre, image, portrait, affichee }] }
+ *   — `image` : la photo de la publication, ou null ;
+ *   — `portrait` (ajouté le 21/12/2026) : la photo de profil du créateur, ou
+ *     null ; absent dans les fichiers plus anciens, ce qui vaut null. L'app
+ *     prend le premier portrait trouvé pour un même nom et un même réseau.
  *
  * — `recettes.json`, onglet « Recettes » (décision du 20/12/2026), mêmes champs
  *   que `RecetteDuCatalogue` (`src/catalogue/recettes.ts`), sans accents :
@@ -1001,7 +1009,7 @@ async function charger() {
       return;
     }
     const brutes = Array.isArray(lu.contenu.suggestions) ? lu.contenu.suggestions : [];
-    entrées = brutes.filter(estValide);
+    entrées = brutes.filter(estValide).map((e) => ({ ...e, portrait: e.portrait ?? null }));
     sha = lu.sha;
     marquer(false);
     afficher();
@@ -1038,7 +1046,8 @@ function estValide(e) {
   return e !== null && typeof e === 'object' && typeof e.nom === 'string' && e.nom.trim() !== ''
     && Object.hasOwn(RÉSEAUX, e.reseau) && typeof e.lien === 'string' && adresseWeb(e.lien)
     && typeof e.titre === 'string' && e.titre.trim() !== '' && typeof e.affichee === 'boolean'
-    && (e.image === null || (typeof e.image === 'string' && adresseWeb(e.image)));
+    && (e.image === null || (typeof e.image === 'string' && adresseWeb(e.image)))
+    && (e.portrait === undefined || e.portrait === null || (typeof e.portrait === 'string' && adresseWeb(e.portrait)));
 }
 
 function marquer(valeur) {
@@ -1110,6 +1119,7 @@ function modifier(e) {
   $('champReseau').value = e.reseau;
   $('champTitre').value = e.titre;
   $('champImage').value = e.image ?? '';
+  $('champPortrait').value = e.portrait ?? '';
   $('champAffichee').checked = e.affichee;
   $('titreFormulaire').textContent = 'Modifier une entrée';
   $('valider').textContent = 'Enregistrer';
@@ -1132,18 +1142,21 @@ $('annuler').addEventListener('click', finirLÉdition);
 $('formulaire').addEventListener('submit', (évènement) => {
   évènement.preventDefault();
   const image = $('champImage').value.trim();
+  const portrait = $('champPortrait').value.trim();
   const e = {
     nom: $('champNom').value.trim(),
     reseau: $('champReseau').value,
     lien: $('champLien').value.trim(),
     titre: $('champTitre').value.trim(),
     image: image === '' ? null : image,
+    portrait: portrait === '' ? null : portrait,
     affichee: $('champAffichee').checked,
   };
   const erreur = !adresseWeb(e.lien) ? 'Le lien doit être une adresse web (https://…).'
     : e.nom === '' ? 'Il manque le nom du créateur.'
     : e.titre === '' ? 'Il manque le titre de la carte.'
     : e.image !== null && !adresseWeb(e.image) ? 'La photo doit être une adresse web, ou rester vide.'
+    : e.portrait !== null && !adresseWeb(e.portrait) ? 'La photo de profil doit être une adresse web, ou rester vide.'
     : entrées.some((autre) => autre.lien === e.lien && autre !== enÉdition) ? 'Ce lien est déjà dans la liste.'
     : null;
   if (erreur !== null) { $('erreurFormulaire').textContent = erreur; return; }
