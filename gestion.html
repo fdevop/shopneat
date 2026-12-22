@@ -233,6 +233,10 @@
             <input type="url" id="champPortrait" placeholder="https://…">
             <span class="petitTexte" style="font-weight:400">Le rond du créateur dans l'app. Une seule suffit pour toutes ses entrées : l'app prend la première qu'elle trouve.</span>
           </label>
+          <label class="large">Description du créateur (facultative)
+            <input type="text" id="champDescription" maxlength="90" placeholder="Une cuisine de saison, simple et rapide.">
+            <span class="petitTexte" style="font-weight:400">Sous son nom, sur la carte « À la une » de l'accueil. 90 caractères au plus. Une seule suffit pour toutes ses entrées : l'app prend la première qu'elle trouve.</span>
+          </label>
           <label class="ligne large" style="font-weight:400">
             <input type="checkbox" id="champAffichee" class="coche" checked> Paraît dans l'app
           </label>
@@ -602,11 +606,14 @@
  *
  * — `suggestions.json`, onglet « Réseaux Sociaux » (décision du 05/12/2026), au
  *   format que l'app valide (`src/accueil/site.ts`) :
- *   { version: 1, suggestions: [{ nom, reseau, lien, titre, image, portrait, affichee }] }
+ *   { version: 1, suggestions: [{ nom, reseau, lien, titre, image, portrait, description,
+ *     affichee }] }
  *   — `image` : la photo de la publication, ou null ;
  *   — `portrait` (ajouté le 21/12/2026) : la photo de profil du créateur, ou
  *     null ; absent dans les fichiers plus anciens, ce qui vaut null. L'app
- *     prend le premier portrait trouvé pour un même nom et un même réseau.
+ *     prend le premier portrait trouvé pour un même nom et un même réseau ;
+ *   — `description` (ajoutée le 22/12/2026) : quelques mots sur le créateur, ou
+ *     null ; mêmes règles que `portrait`.
  *
  * — `recettes.json`, onglet « Recettes » (décision du 20/12/2026), mêmes champs
  *   que `RecetteDuCatalogue` (`src/catalogue/recettes.ts`), sans accents :
@@ -1009,7 +1016,7 @@ async function charger() {
       return;
     }
     const brutes = Array.isArray(lu.contenu.suggestions) ? lu.contenu.suggestions : [];
-    entrées = brutes.filter(estValide).map((e) => ({ ...e, portrait: e.portrait ?? null }));
+    entrées = brutes.filter(estValide).map((e) => ({ ...e, portrait: e.portrait ?? null, description: e.description ?? null }));
     sha = lu.sha;
     marquer(false);
     afficher();
@@ -1047,7 +1054,8 @@ function estValide(e) {
     && Object.hasOwn(RÉSEAUX, e.reseau) && typeof e.lien === 'string' && adresseWeb(e.lien)
     && typeof e.titre === 'string' && e.titre.trim() !== '' && typeof e.affichee === 'boolean'
     && (e.image === null || (typeof e.image === 'string' && adresseWeb(e.image)))
-    && (e.portrait === undefined || e.portrait === null || (typeof e.portrait === 'string' && adresseWeb(e.portrait)));
+    && (e.portrait === undefined || e.portrait === null || (typeof e.portrait === 'string' && adresseWeb(e.portrait)))
+    && (e.description === undefined || e.description === null || typeof e.description === 'string');
 }
 
 function marquer(valeur) {
@@ -1120,6 +1128,7 @@ function modifier(e) {
   $('champTitre').value = e.titre;
   $('champImage').value = e.image ?? '';
   $('champPortrait').value = e.portrait ?? '';
+  $('champDescription').value = e.description ?? '';
   $('champAffichee').checked = e.affichee;
   $('titreFormulaire').textContent = 'Modifier une entrée';
   $('valider').textContent = 'Enregistrer';
@@ -1143,6 +1152,7 @@ $('formulaire').addEventListener('submit', (évènement) => {
   évènement.preventDefault();
   const image = $('champImage').value.trim();
   const portrait = $('champPortrait').value.trim();
+  const description = $('champDescription').value.trim();
   const e = {
     nom: $('champNom').value.trim(),
     reseau: $('champReseau').value,
@@ -1150,6 +1160,7 @@ $('formulaire').addEventListener('submit', (évènement) => {
     titre: $('champTitre').value.trim(),
     image: image === '' ? null : image,
     portrait: portrait === '' ? null : portrait,
+    description: description === '' ? null : description,
     affichee: $('champAffichee').checked,
   };
   const erreur = !adresseWeb(e.lien) ? 'Le lien doit être une adresse web (https://…).'
