@@ -8,6 +8,7 @@
       "titre": "Romain en Cuisine",
       "image": "https://scontent-mrs2-3.cdninstagram.com/v/t51.82787-19/762868867_18082279289306559_5728111196457937371_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=111&_nc_map=urlgen_bucketless&ig_cache_key=GIN0eC2-vcS5vD1AANsp0MrIVn5PbmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=7MBYgFLdETsQ7kNvwGcz-f8&_nc_oc=AdraCYypa2rFBnfo_AQskJqinVatx9gdHSWm4p7cwvJ_0kjDac82NKKIipwNO8Lm0HCyDKi9sLJayr96en_dt5oU&_nc_zt=24&_nc_ht=scontent-mrs2-3.cdninstagram.com&_nc_gid=qyDEwDhf-yS3D9QIFkKXZA&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQXTfn7jeOjHuR1-fdsbOzB72f_fr7ilq4B0QzyL2nLYmg&oe=6B2D64DB",
       "portrait": "https://scontent-mrs2-3.cdninstagram.com/v/t51.82787-19/762868867_18082279289306559_5728111196457937371_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=111&_nc_map=urlgen_bucketless&ig_cache_key=GIN0eC2-vcS5vD1AANsp0MrIVn5PbmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=7MBYgFLdETsQ7kNvwGcz-f8&_nc_oc=AdraCYypa2rFBnfo_AQskJqinVatx9gdHSWm4p7cwvJ_0kjDac82NKKIipwNO8Lm0HCyDKi9sLJayr96en_dt5oU&_nc_zt=24&_nc_ht=scontent-mrs2-3.cdninstagram.com&_nc_gid=qyDEwDhf-yS3D9QIFkKXZA&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQXTfn7jeOjHuR1-fdsbOzB72f_fr7ilq4B0QzyL2nLYmg&oe=6B2D64DB",
+      "description": "👨‍🍳 cuisine généreuse, authentique et familiale. Plats mijotés, recettes du terroir...",
       "affichee": true
     },
     {
@@ -17,7 +18,8 @@
       "titre": "HERVÉ CUISINE · Recettes faciles & de saison",
       "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQfS0aUfsQDIuwZwFrzb-cbAeCA43rlmzTjvD3aiJlN8KCk2L80lLmKZywc&s=10",
       "portrait": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQfS0aUfsQDIuwZwFrzb-cbAeCA43rlmzTjvD3aiJlN8KCk2L80lLmKZywc&s=10",
-      "affichee": true
+      "affichee": true,
+      "description": null
     },
     {
       "nom": "Chef Clément",
@@ -26,7 +28,8 @@
       "titre": "Chef Clément - cuisine de familiale",
       "image": "https://www.cooking-classes-in-provence.com/wp-content/uploads/2026/03/chefclement-2026.jpg",
       "portrait": "https://www.cooking-classes-in-provence.com/wp-content/uploads/2026/03/chefclement-2026.jpg",
-      "affichee": true
+      "affichee": true,
+      "description": null
     },
     {
       "nom": "not_so_superflu",
@@ -35,7 +38,8 @@
       "titre": "not_so_superflu • cuisine du quotidien",
       "image": "https://p16-common-sign.tiktokcdn-eu.com/tos-no1a-avt-0068c001-no/73a30e173aa137b625f705a8a75c6725~tplv-tiktokx-cropcenter:1080:1080.jpeg?dr=10399&refresh_token=09cecffe&x-expires=1796706000&x-signature=WcTTS%2B0a9vBEmwqFvRrP0LpkuXg%3D&t=4d5b0474&ps=13740610&shp=a5d48078&shcp=81f88b70&idc=useast2b",
       "portrait": "https://p16-common-sign.tiktokcdn-eu.com/tos-no1a-avt-0068c001-no/73a30e173aa137b625f705a8a75c6725~tplv-tiktokx-cropcenter:1080:1080.jpeg?dr=10399&refresh_token=09cecffe&x-expires=1796706000&x-signature=WcTTS%2B0a9vBEmwqFvRrP0LpkuXg%3D&t=4d5b0474&ps=13740610&shp=a5d48078&shcp=81f88b70&idc=useast2b",
-      "affichee": true
+      "affichee": true,
+      "description": null
     },
     {
       "nom": "Dans La Cuisine De Jérémy",
@@ -44,7 +48,8 @@
       "titre": "Dans La Cuisine De Jérémy",
       "image": "https://scontent-mrs2-3.cdninstagram.com/v/t51.2885-19/120337783_1250553418651037_114038962070266058_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=105&_nc_map=urlgen_bucketless&ig_cache_key=GHc1LAedlUooX3EEAMqgwPDUJZUBbkULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=lsow1ga-gacQ7kNvwGvTelV&_nc_oc=AdoGFXQtqgYrAs3Hpu-VNRRLi-ttqmqj9tuQzfhq30AlWPeOelKNWPDcldBDP0oRhIQLB0DQ1UvALcEFAH-vR8ye&_nc_zt=24&_nc_ht=scontent-mrs2-3.cdninstagram.com&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQWpPnqkDJm3OtniFrnwdFrzLuGcAeL3am5B2VpKUFm-VQ&oe=6B2D6CA7",
       "portrait": "https://scontent-mrs2-3.cdninstagram.com/v/t51.2885-19/120337783_1250553418651037_114038962070266058_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=105&_nc_map=urlgen_bucketless&ig_cache_key=GHc1LAedlUooX3EEAMqgwPDUJZUBbkULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=lsow1ga-gacQ7kNvwGvTelV&_nc_oc=AdoGFXQtqgYrAs3Hpu-VNRRLi-ttqmqj9tuQzfhq30AlWPeOelKNWPDcldBDP0oRhIQLB0DQ1UvALcEFAH-vR8ye&_nc_zt=24&_nc_ht=scontent-mrs2-3.cdninstagram.com&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQWpPnqkDJm3OtniFrnwdFrzLuGcAeL3am5B2VpKUFm-VQ&oe=6B2D6CA7",
-      "affichee": true
+      "affichee": true,
+      "description": null
     },
     {
       "nom": "Thibaud Villanova",
@@ -53,7 +58,8 @@
       "titre": "Gastronogeek",
       "image": "https://scontent-mrs2-2.cdninstagram.com/v/t51.82787-19/748585126_18605804389029679_7499379214987681808_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=102&_nc_map=urlgen_bucketless&ig_cache_key=GKaAniwvV15p4RlCABDgSaGpJRNobmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4zMjAuQzMifQ%3D%3D&_nc_ohc=xC7nBhmrc5IQ7kNvwFxIrFP&_nc_oc=AdqaEbrs3tZEyA-SbEfeIYVZHvhH2tK-iLxzYqfFmRpZ-DAs6ePHL4HaugQG3Rq4XP1e37WGHTTLkEqvVLSyB8sT&_nc_zt=24&_nc_ht=scontent-mrs2-2.cdninstagram.com&_nc_gid=MZI2tB2CDSGTEBPi56cV9A&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQUs4-cCuvTqvHW3Wz0YBrKLfo4YCY-uUoxYL6um07-waA&oe=6B2D7128",
       "portrait": "https://scontent-mrs2-2.cdninstagram.com/v/t51.82787-19/748585126_18605804389029679_7499379214987681808_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=102&_nc_map=urlgen_bucketless&ig_cache_key=GKaAniwvV15p4RlCABDgSaGpJRNobmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4zMjAuQzMifQ%3D%3D&_nc_ohc=xC7nBhmrc5IQ7kNvwFxIrFP&_nc_oc=AdqaEbrs3tZEyA-SbEfeIYVZHvhH2tK-iLxzYqfFmRpZ-DAs6ePHL4HaugQG3Rq4XP1e37WGHTTLkEqvVLSyB8sT&_nc_zt=24&_nc_ht=scontent-mrs2-2.cdninstagram.com&_nc_gid=MZI2tB2CDSGTEBPi56cV9A&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQUs4-cCuvTqvHW3Wz0YBrKLfo4YCY-uUoxYL6um07-waA&oe=6B2D7128",
-      "affichee": true
+      "affichee": true,
+      "description": null
     },
     {
       "nom": "Thaï - Le Riz Jaune",
@@ -62,7 +68,8 @@
       "titre": "Thaï - Le Riz Jaune",
       "image": "https://scontent-mrs2-2.cdninstagram.com/v/t51.2885-19/258649270_1026101644899690_5502896599803707630_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=109&_nc_map=urlgen_bucketless&ig_cache_key=GLasag9qNQzoO6UDAO5AAUtNN15MbkULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=zJ17j65Hw9wQ7kNvwGSEOhm&_nc_oc=AdpC-qzDPLKHL69Cy32V_Xkly_FSstMAmNEMvG-wiAT6naENh4b5p3NfJbFSivXR2vjaXqQutSsNSLY2y9h1KWnc&_nc_zt=24&_nc_ht=scontent-mrs2-2.cdninstagram.com&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQWKOUGNRmHBbwF5S4EgCavL2ahtrdlThhBkPTZcvJy-zw&oe=6B2D78CA",
       "affichee": true,
-      "portrait": null
+      "portrait": null,
+      "description": null
     },
     {
       "nom": "Alix Grousset",
@@ -71,7 +78,8 @@
       "titre": "Food Alix 🥑",
       "image": "https://scontent-mrs2-2.cdninstagram.com/v/t51.2885-19/414198877_381732627649372_8774148885763563358_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=103&_nc_map=urlgen_bucketless&ig_cache_key=GF0ssBhck6sNL1sBAF6fU5bsCcR5bkULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=foLgBbdvPNYQ7kNvwFIi_BD&_nc_oc=AdoTsekNnpGIAAexoy5aE1WWQy-QK7TRifsFz64JBKiqLuNslsvqqbYiW062Yr99guY02PLAVGhFf3vGtVFaUtSk&_nc_zt=24&_nc_ht=scontent-mrs2-2.cdninstagram.com&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQWG5FhbSXYrkzpTIN56Wsf9IP7YwxY1V4ZuNhOPzqa-IQ&oe=6B2D6A31",
       "portrait": "https://scontent-mrs2-2.cdninstagram.com/v/t51.2885-19/414198877_381732627649372_8774148885763563358_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=103&_nc_map=urlgen_bucketless&ig_cache_key=GF0ssBhck6sNL1sBAF6fU5bsCcR5bkULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=foLgBbdvPNYQ7kNvwFIi_BD&_nc_oc=AdoTsekNnpGIAAexoy5aE1WWQy-QK7TRifsFz64JBKiqLuNslsvqqbYiW062Yr99guY02PLAVGhFf3vGtVFaUtSk&_nc_zt=24&_nc_ht=scontent-mrs2-2.cdninstagram.com&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQWG5FhbSXYrkzpTIN56Wsf9IP7YwxY1V4ZuNhOPzqa-IQ&oe=6B2D6A31",
-      "affichee": true
+      "affichee": true,
+      "description": null
     },
     {
       "nom": "Maxime",
@@ -80,7 +88,8 @@
       "titre": "empreintesucree",
       "image": "https://scontent-mrs2-2.cdninstagram.com/v/t51.2885-19/927054_1044440725626769_2026116287_a.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=111&_nc_map=urlgen_bucketless&ig_cache_key=GE4lDgCRn3DO6bUDAL8UxHgAAAAAYUULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy42MzguQzMifQ%3D%3D&_nc_ohc=ohq_jIKHlOAQ7kNvwEv5GBQ&_nc_oc=Adq1XNvT7DMcBK5eHyLpZvshU9ovGOLJfZ-24wxeroVicy-2Bc1xFXNCHvtl598EYfLAz6DfHHE4Nc57feJeWRuc&_nc_zt=24&_nc_ht=scontent-mrs2-2.cdninstagram.com&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQUjqRHYghHQ3xFsFTUZ25QAGG4GnAvj-QWbXGKTlRc4mw&oe=6B2D811F",
       "portrait": "https://scontent-mrs2-2.cdninstagram.com/v/t51.2885-19/927054_1044440725626769_2026116287_a.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=111&_nc_map=urlgen_bucketless&ig_cache_key=GE4lDgCRn3DO6bUDAL8UxHgAAAAAYUULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy42MzguQzMifQ%3D%3D&_nc_ohc=ohq_jIKHlOAQ7kNvwEv5GBQ&_nc_oc=Adq1XNvT7DMcBK5eHyLpZvshU9ovGOLJfZ-24wxeroVicy-2Bc1xFXNCHvtl598EYfLAz6DfHHE4Nc57feJeWRuc&_nc_zt=24&_nc_ht=scontent-mrs2-2.cdninstagram.com&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQUjqRHYghHQ3xFsFTUZ25QAGG4GnAvj-QWbXGKTlRc4mw&oe=6B2D811F",
-      "affichee": true
+      "affichee": true,
+      "description": null
     },
     {
       "nom": "aymeric_food",
@@ -89,7 +98,8 @@
       "titre": "aymeric_food",
       "image": "https://scontent-mrs2-3.cdninstagram.com/v/t51.2885-19/285284466_3139315493008984_1280830367794466040_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=105&_nc_map=urlgen_bucketless&ig_cache_key=GHIYARFYdszYMCcLAPgM7PFubMYRbkULAAAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=JF9kO4M0RGoQ7kNvwGO2jJ9&_nc_oc=Adpn0F3cU0fTTfKo01VxM_QoZYu9Z06RJM2IZOKNSn0nGW5-R45iEk8Hrm7tXA9zBsT4WZ0PwQ0udtbbE8U2gOVr&_nc_zt=24&_nc_ht=scontent-mrs2-3.cdninstagram.com&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQU4zjj8kDhSSUm8s6N9053cA6AARoUHHQbElCsvBHTQ7A&oe=6B2D5E10",
       "affichee": true,
-      "portrait": null
+      "portrait": null,
+      "description": null
     },
     {
       "nom": "Alie Suvélor",
@@ -98,7 +108,8 @@
       "titre": "healthyalie",
       "image": "https://scontent-mrs2-3.cdninstagram.com/v/t51.82787-19/748116055_18105724178147828_8378403483070751901_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=106&_nc_map=urlgen_bucketless&ig_cache_key=GFdYlyz0KQpqD1NAAJ3kU8GTEUZ0bmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=jVeOAoJ2u18Q7kNvwFLht7q&_nc_oc=AdrodEfx3ZQw77DgBkdwBn0vQSPPxpOIxHkk1h7dd4N8ZcAL7ZQyP69eActvsv27sa9JglWZix8QQPp9IH9mNRsx&_nc_zt=24&_nc_ht=scontent-mrs2-3.cdninstagram.com&_nc_gid=RJ0-1kdsbcFAbZaLsb9XAw&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQXTngMLZ7YeWUrX1A7_Yb2OJ-ugm1Lpug01VwVogp4PzA&oe=6B2D7FC1",
       "portrait": "https://scontent-mrs2-3.cdninstagram.com/v/t51.82787-19/748116055_18105724178147828_8378403483070751901_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=106&_nc_map=urlgen_bucketless&ig_cache_key=GFdYlyz0KQpqD1NAAJ3kU8GTEUZ0bmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=jVeOAoJ2u18Q7kNvwFLht7q&_nc_oc=AdrodEfx3ZQw77DgBkdwBn0vQSPPxpOIxHkk1h7dd4N8ZcAL7ZQyP69eActvsv27sa9JglWZix8QQPp9IH9mNRsx&_nc_zt=24&_nc_ht=scontent-mrs2-3.cdninstagram.com&_nc_gid=RJ0-1kdsbcFAbZaLsb9XAw&_nc_ss=7b789&_nc_ct=FQQlChUKLDwVAhUCAAAA&oh=00_AQXTngMLZ7YeWUrX1A7_Yb2OJ-ugm1Lpug01VwVogp4PzA&oe=6B2D7FC1",
-      "affichee": true
+      "affichee": true,
+      "description": null
     }
   ]
 }
