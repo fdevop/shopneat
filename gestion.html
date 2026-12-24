@@ -64,6 +64,8 @@
   .detail { color: var(--texte2); font-size: 14px; overflow-wrap: anywhere; }
   .detail a { color: inherit; }
   .actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .cases label { display: flex; align-items: center; gap: 10px; font-weight: 400; }
   .coche { width: 22px; height: 22px; accent-color: var(--accent); }
   .etat { font-size: 14px; min-height: 20px; }
   .etat.erreur { color: var(--danger); }
@@ -103,8 +105,11 @@
   li.àImporter details { grid-column: 2; font-size: 14px; }
   li.àImporter details[open] > summary { margin-bottom: 6px; }
   li.àImporter ul { margin: 0 0 8px; padding-left: 18px; }
-  li.choisie { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; }
-  li.choisie .vignette { width: 48px; height: 48px; }
+  .jours { display: grid; gap: 12px; }
+  .jour { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border-radius: 16px; background: var(--fond); }
+  .jour h3 { grid-column: 1 / -1; font-size: 15px; margin: 0; }
+  .jour select { padding: 8px 6px; font-size: 14px; background: var(--carte); }
+  @media (max-width: 560px) { .jour { grid-template-columns: minmax(0, 1fr); } }
   .alerte { color: var(--danger); }
   [hidden] { display: none !important; }
   @media (max-width: 560px) {
@@ -261,6 +266,7 @@
           <div class="ligne">
             <button id="nouvelleRecette" class="petit">Nouvelle recette</button>
             <button id="importerRecettes" class="petit">Importer</button>
+            <button id="importerImages" class="petit">Importer des images</button>
             <input type="file" id="fichierImport" accept=".json,application/json" hidden>
             <button id="rechargerRecettes" class="petit">Recharger</button>
             <button id="publierRecettes" class="principal" disabled>Publier</button>
@@ -277,12 +283,17 @@
           <label>Catégorie
             <select id="fCatégorie"></select>
           </label>
+          <label>Régime
+            <select id="fRégime"></select>
+          </label>
           <label>État
             <select id="fÉtat">
               <option value="">Tous</option>
               <option value="affichee">Paraît dans l'app</option>
               <option value="masquee">Masquée</option>
               <option value="sans-photo">Sans photo</option>
+              <option value="photo-masquee">Avec photo, masquée</option>
+              <option value="ia">Image d'IA</option>
             </select>
           </label>
         </div>
@@ -300,6 +311,8 @@
             <button id="gMasquer" class="petit">Masquer</button>
             <select id="gCollection" aria-label="Ranger les recettes choisies dans une collection"></select>
             <select id="gCatégorie" aria-label="Changer la catégorie des recettes choisies"></select>
+            <select id="gRégime" aria-label="Changer les régimes des recettes choisies"></select>
+            <select id="gCarrousel" aria-label="Mettre les recettes choisies dans un carrousel de Découvrir"></select>
             <button id="gRetirer" class="petit danger">Retirer</button>
           </div>
         </div>
@@ -308,6 +321,12 @@
           <button id="suiteRecettes" class="petit" hidden></button>
         </div>
       </section>
+
+      <details class="carte" id="blocCarrousels">
+        <summary>Carrousels de Découvrir</summary>
+        <p class="sous petitTexte" style="margin-bottom:12px">Les deux rangées de grandes cartes de la page Découvrir. L'app n'y montre que les recettes cochées que l'utilisateur n'a pas encore ajoutées. Une rangée vide ne s'affiche pas.</p>
+        <div class="grille" id="carrousels" style="grid-template-columns:minmax(0,1fr)"></div>
+      </details>
 
       <details class="carte" id="blocRangement">
         <summary>Collections et catégories</summary>
@@ -359,6 +378,66 @@
         </div>
       </section>
 
+      <section class="carte" id="blocImages" hidden>
+        <h2>Importer des images</h2>
+        <p class="sous petitTexte" style="margin-bottom:12px">Choisissez le dossier du lot, décompressé : celui qui contient <strong>suivi_images.json</strong> et le dossier <strong>images</strong>. Les photos libres, elles, sont prises à leur adresse. Rien ne part en ligne avant « Publier ».</p>
+        <div class="grille" style="margin-bottom:12px">
+          <label>Dossier du lot
+            <input type="file" id="iDossier" webkitdirectory>
+          </label>
+          <label>Ou les fichiers un par un
+            <input type="file" id="iFichiers" multiple accept=".json,application/json,image/*">
+          </label>
+        </div>
+        <p class="etat" id="étatImages" role="status"></p>
+        <div id="iContenu" hidden>
+          <div class="groupe" id="iTypes" style="margin-top:10px">
+            <div class="ligne entreDeux">
+              <h2 style="margin:0">Vérification des types</h2>
+              <button type="button" class="petit" id="iToutType"></button>
+            </div>
+            <p class="petitTexte" id="iRésuméTypes"></p>
+            <ol id="iListeTypes" class="défile" style="max-height:40vh"></ol>
+            <div class="ligne"><button type="button" class="principal petit" id="iAppliquerTypes"></button></div>
+          </div>
+          <h2 style="margin-top:18px">Les images</h2>
+          <p class="sous petitTexte" id="iRésumé"></p>
+          <details class="petitTexte" id="iÉcartées" style="margin-top:8px"><summary></summary><ul style="margin:0; padding-left:18px"></ul></details>
+          <div class="filtres" style="margin-bottom:12px">
+            <label>Lot
+              <select id="iLot"></select>
+            </label>
+            <label>Origine
+              <select id="iOrigine">
+                <option value="">Toutes</option>
+                <option value="ia">Générées par IA</option>
+                <option value="retouche">Retouchées par IA</option>
+                <option value="libre">Photos libres</option>
+              </select>
+            </label>
+            <label>Sur le site
+              <select id="iÉtat">
+                <option value="sans">Sans photo</option>
+                <option value="avec">Avec une photo</option>
+                <option value="">Toutes</option>
+              </select>
+            </label>
+          </div>
+          <div class="ligne entreDeux" style="margin-bottom:10px">
+            <button type="button" id="iToutCocher" class="petit"></button>
+            <span class="petitTexte" id="iNombre" role="status"></span>
+          </div>
+          <ol id="iListe" class="défile"></ol>
+          <label style="display:flex; align-items:center; gap:10px; margin-top:14px">
+            <input type="checkbox" class="coche" id="iParaître"> Faire paraître ces recettes dans l'app
+          </label>
+          <div class="ligne" style="margin-top:14px">
+            <button type="button" class="principal" id="iPréparer" disabled></button>
+          </div>
+        </div>
+        <div class="ligne" style="margin-top:14px"><button type="button" id="iFermer">Fermer</button></div>
+      </section>
+
       <section class="carte" id="blocRecette" hidden>
         <h2 id="titreRecette">Nouvelle recette</h2>
         <form id="formulaireRecette" class="grille" novalidate>
@@ -392,6 +471,19 @@
           <label class="large"><span>Étapes <span class="aide">(une par ligne, sans numéro)</span></span>
             <textarea id="rÉtapes" rows="8"></textarea>
           </label>
+          <fieldset class="large grille">
+            <legend>Régimes</legend>
+            <label class="large">Étiquettes
+              <select id="rRégimes">
+                <option value="devines">Devinées par l'app, d'après les ingrédients</option>
+                <option value="choisis">Choisies ici</option>
+              </select>
+            </label>
+            <div class="large" id="choixRégimes" hidden>
+              <div class="cases" id="casesRégimes"></div>
+              <p class="sous petitTexte" style="margin-top:10px">Cochez tous ceux qui conviennent : l'app considère que les autres ne conviennent pas. À vérifier avec soin, quelqu'un d'allergique peut s'y fier.</p>
+            </div>
+          </fieldset>
           <fieldset class="large grille">
             <legend>Texte de la recette</legend>
             <label class="large">Origine
@@ -468,6 +560,7 @@
               <label>Licence
                 <select id="rLicence">
                   <option value="Photo ShopNeat">Ma photo</option>
+                  <option>Image générée par IA</option>
                   <option>CC0</option>
                   <option>Domaine public</option>
                   <option>CC BY 2.0</option>
@@ -503,12 +596,12 @@
         </form>
       </section>
 
-      <p class="sous petitTexte">« Publier » enregistre la liste et les photos en une seule fois. L'app ne lit pas encore ces recettes : elle montre celles qu'elle embarque.</p>
+      <p class="sous petitTexte">« Publier » enregistre la liste et les photos en une seule fois. L'app les relit à l'ouverture de l'accueil, au plus toutes les 30 minutes.</p>
     </div>
 
     <!-- ——— Onglet Semaines toutes prêtes ——— -->
     <div class="panneau" id="panneauSemaines" role="tabpanel" aria-labelledby="ongletSemaines" hidden>
-      <p class="sous">Les cartes « Semaines toutes prêtes » de l'accueil, dans cet ordre. Chacune réunit des recettes du catalogue et prend la photo de la première. Seules les semaines cochées sont destinées à paraître dans l'app.</p>
+      <p class="sous">Les cartes « Semaines toutes prêtes » de l'accueil et de Découvrir, dans cet ordre. Composez-les jour par jour : dans l'app, on les feuillette, puis on les ajoute au semainier. Seules les semaines cochées paraissent. Une semaine sans aucun repas garde la mention « Bientôt », et ne paraît que sur l'accueil.</p>
 
       <section class="carte">
         <div class="ligne entreDeux" style="margin-bottom:10px">
@@ -533,11 +626,37 @@
             <input type="text" id="sDétail" required placeholder="4 plats de saison">
           </label>
           <fieldset class="large grille">
-            <legend>Recettes de la semaine</legend>
-            <ol id="sRecettes" class="large"></ol>
-            <label class="large">Ajouter une recette
-              <select id="sAjout"></select>
+            <legend>Repas de la semaine</legend>
+            <p class="sous petitTexte large" id="sCompte" role="status"></p>
+            <div id="sJours" class="large jours"></div>
+          </fieldset>
+          <fieldset class="large grille">
+            <legend>Photo de la carte</legend>
+            <div class="large" id="sBlocAperçu" hidden><img id="sAperçu" class="apercu" alt="Photo de la semaine"></div>
+            <label class="large"><span>Fichier <span class="aide">(en largeur, réduit à 800 px, sans sa position GPS)</span></span>
+              <input type="file" id="sPhoto" accept="image/*">
             </label>
+            <div class="large grille" id="sCrédit" hidden>
+              <label>Licence
+                <select id="sLicence">
+                  <option value="Photo ShopNeat">Ma photo</option>
+                  <option>Image générée par IA</option>
+                  <option>CC0</option>
+                  <option>Domaine public</option>
+                  <option>Licence Pexels</option>
+                  <option>Licence Pixabay</option>
+                  <option>Licence Unsplash</option>
+                  <option>Licence Foodiesfeed</option>
+                  <option>Licence Burst</option>
+                  <option>Licence Kaboompics</option>
+                </select>
+              </label>
+              <label class="large" id="sBlocSource">Page d'origine
+                <input type="url" id="sSource" placeholder="https://www.pexels.com/fr-fr/photo/…">
+              </label>
+              <p class="sous petitTexte large" id="sConseil" role="status"></p>
+            </div>
+            <p class="sous petitTexte large">Seules les photos sans crédit obligatoire sont permises ici : la carte de l'app n'a pas la place d'en montrer un.</p>
           </fieldset>
           <label class="ligne large" style="font-weight:400">
             <input type="checkbox" id="sAffichée" class="coche" checked> Paraît dans l'app
@@ -550,7 +669,7 @@
         </form>
       </section>
 
-      <p class="sous petitTexte">L'app ne lit pas encore ces semaines : elle montre celles qu'elle embarque, avec la mention « Bientôt ».</p>
+      <p class="sous petitTexte">L'app relit ces semaines à l'ouverture de l'accueil, au plus toutes les 30 minutes. Un repas laissé libre s'y montre en case vide, à remplir depuis Mes recettes.</p>
     </div>
   </div>
 </main>
@@ -577,6 +696,9 @@
       <li>sur Kaboompics, pas de photo « Editorial Use Only » ;</li>
       <li>sur Foodiesfeed, certaines images sont faites par IA : le plat peut ne pas ressembler à la recette.</li>
     </ul>
+
+    <h3>Images d'IA</h3>
+    <p>Choisissez <strong>Image générée par IA</strong> : l'app l'écrit sur la photo, pour ne tromper personne. L'import d'un lot le fait pour vous. Ne la présentez jamais comme la photo du plat d'un chef.</p>
 
     <h3>À ne pas utiliser</h3>
     <ul>
@@ -617,7 +739,7 @@
  *
  * — `recettes.json`, onglet « Recettes » (décision du 20/12/2026), mêmes champs
  *   que `RecetteDuCatalogue` (`src/catalogue/recettes.ts`), sans accents :
- *   { version: 1, categories: [{ id, un, plusieurs, repas }], collections: [{ id, nom }],
+ *   { version: 1, categories: [{ id, un, plusieurs, repas }], collections: [{ id, nom }], carrousels,
  *     recettes: [{ id, titre, categorie, portions, preparation, cuisson, arrivee,
  *     ingredients, etapes, photo, affichee }] }
  *   — `categories`, dans l'ordre à montrer, et `collections` ; `categorie` et
@@ -631,19 +753,38 @@
  *   — `arrivee` : AAAA-MM-JJ ;
  *   — `photo` : null, ou { fichier, auteur, licence, source }, `fichier` étant un
  *     chemin du site (`photos/…jpg`) qui change quand la photo change ; `auteur`
- *     et `source` sont null pour une photo personnelle (« Photo ShopNeat ») ;
+ *     et `source` sont null pour une photo personnelle (« Photo ShopNeat ») et
+ *     pour une image d'IA. `licence` vaut « Image générée par IA », ou finit par
+ *     « , retouchée par IA » : l'app en tire sa mention (24/12/2026) ;
+ *   — `carrousels` (ajouté le 24/12/2026) : les deux rangées de grandes cartes de
+ *     Découvrir, [{ titre, contenu, id, nombre, recettes }], `contenu` valant
+ *     'nouveautes', 'saison', 'categorie' ou 'collection' (`id` dit laquelle), ou
+ *     'choix' (les `id` de `recettes`, dans l'ordre). Absent : ceux de l'app ;
  *   — `ingredients` : une ligne finissant par « : » est un titre de partie ;
+ *   — `regimes` (facultatif, ajouté le 24/12/2026) : la liste **complète** des
+ *     régimes vérifiés, parmi 'vegetarien', 'vegan', 'sans-gluten',
+ *     'sans-lactose', 'proteine', 'low-carb' (`src/recettes/regimes.ts`). Un
+ *     régime absent de la liste ne convient pas ; [] : aucun ne convient. Le
+ *     champ absent : l'app les devine d'après les ingrédients ;
  *   — `source` : absent si le texte est de ShopNeat, sinon le crédit **à afficher
  *     avec la recette** : { auteur, licence, adresse, date, adaptee }, `date`
  *     (AAAA-MM-JJ, mise à jour des données) pouvant être null.
  *
  * — `semaines.json`, onglet « Semaines toutes prêtes » (décision du 20/12/2026),
  *   mêmes champs que `SemaineToutePrête` (`src/catalogue/semaines.ts`) :
- *   { version: 1, semaines: [{ id, titre, detail, recettes, affichee }] }
+ *   { version: 1, semaines: [{ id, titre, detail, recettes, jours, photo, affichee }] }
  *   — l'ordre du fichier est celui de l'accueil ;
- *   — `recettes` : des `id` de `recettes.json`, la première donne la photo. Une
+ *   — `photo` (ajoutée le 24/12/2026) : la photo de la carte, mêmes champs que
+ *     celle d'une recette, `auteur` toujours null. Null ou absente (semaines
+ *     plus anciennes) : l'app prend la photo de la première recette ;
+ *   — `recettes` : des `id` de `recettes.json`. Une
  *     recette citée peut être masquée, ou absente un instant entre deux
- *     publications : l'app doit l'ignorer.
+ *     publications : l'app doit l'ignorer ;
+ *   — `jours` (ajouté le 22/12/2026) : sept objets, du lundi au dimanche,
+ *     { 'petit-dejeuner', dejeuner, diner }, chacun un `id` de recette ou null
+ *     (repas libre). Null ou absent : la semaine n'est pas composée, l'app
+ *     l'annonce « Bientôt ». Composée, `recettes` est la liste de ses recettes,
+ *     sans doublon.
  *
  * L'accès (décision du 20/12/2026) : le jeton est gardé dans ce navigateur,
  * chiffré par un mot de passe (PBKDF2 puis AES-GCM). Ni l'un ni l'autre n'est
@@ -1199,6 +1340,24 @@ const placeParDéfaut = (id) => { const connue = CATÉGORIES_CONNUES.find((c) =>
 const catégoriesLues = (liste) => sansDoublon(liste, (c) => textePlein(c.un) && textePlein(c.plusieurs))
   .map((c) => ({ id: c.id, un: c.un, plusieurs: c.plusieurs, repas: placeValide(c.repas) ? c.repas : placeParDéfaut(c.id) }));
 const MA_PHOTO = 'Photo ShopNeat';
+/** Ces deux textes font paraître la mention dans l'app (`src/photo/ia.ts`) : ne pas les changer d'un seul côté. */
+const IMAGE_IA = 'Image générée par IA';
+const RETOUCHE_IA = ', retouchée par IA';
+const parIA = (licence) => typeof licence === 'string' && (licence === IMAGE_IA || licence.endsWith(RETOUCHE_IA));
+/** Ni auteur à citer ni page d'origine : la sienne, ou une image d'IA. */
+const sansOrigine = (licence) => licence === MA_PHOTO || licence === IMAGE_IA;
+/** Les régimes de l'app, au mot près (`src/recettes/regimes.ts`). */
+const RÉGIMES = [['vegetarien', 'Végétarien'], ['vegan', 'Vegan'], ['sans-gluten', 'Sans gluten'], ['sans-lactose', 'Sans lactose'], ['proteine', 'Protéiné'], ['low-carb', 'Low carb']];
+const régimesValides = (liste) => liste === undefined || (Array.isArray(liste) && liste.every((id) => RÉGIMES.some(([r]) => r === id)));
+/** Vegan suppose végétarien et sans lactose ; en retirer un retire vegan. Les mêmes règles que l'app. */
+function régimesAvec(liste, id, présent) {
+  const suite = new Set(liste);
+  if (présent) { suite.add(id); if (id === 'vegan') suite.add('vegetarien').add('sans-lactose'); }
+  else { suite.delete(id); if (id === 'vegetarien' || id === 'sans-lactose') suite.delete('vegan'); }
+  return RÉGIMES.map(([r]) => r).filter((r) => suite.has(r));
+}
+/** « Vegan » dit déjà « Végétarien ». */
+const libellésDesRégimes = (liste) => RÉGIMES.filter(([id]) => liste.includes(id) && !(id === 'vegetarien' && liste.includes('vegan'))).map(([, nom]) => nom);
 const CHEMIN_DE_PHOTO = /^photos\/[a-z0-9-]+\.jpg$/;
 const LARGEUR_MAX = 800;
 const HAUTEUR_MAX = 1000;
@@ -1207,6 +1366,14 @@ let recettes = [];
 let catégories = CATÉGORIES_DE_LAPP.map((c) => ({ ...c }));
 let collections = [];
 let shaRecettes = null;
+/** Les réglages de l'app quand le site n'en donne pas (`src/catalogue/carrousels.ts`). */
+const carrouselsParDéfaut = () => [
+  { titre: 'Nouveautés de la semaine', contenu: 'nouveautes', id: null, nombre: 5, recettes: [] },
+  { titre: 'De saison', contenu: 'saison', id: null, nombre: 5, recettes: [] },
+];
+let carrousels = carrouselsParDéfaut();
+const carrouselValide = (k) => k !== null && typeof k === 'object' && textePlein(k.titre) && ['nouveautes', 'saison', 'categorie', 'collection', 'choix'].includes(k.contenu)
+  && (k.contenu === 'categorie' || k.contenu === 'collection' ? estIdentifiant(k.id) : k.id === null) && entierPositif(k.nombre, 1) && k.nombre <= 30 && Array.isArray(k.recettes) && k.recettes.every(estIdentifiant);
 let recettesModifiées = false;
 /** Les recettes du fichier en ligne, ou `null` tant qu'on ne l'a pas lu. */
 let idsEnLigne = null;
@@ -1238,7 +1405,7 @@ const estIdentifiant = (texte) => typeof texte === 'string' && /^[a-z0-9-]+$/.te
 const libelléCatégorie = (id) => catégories.find((c) => c.id === id)?.un ?? id;
 const nomCollection = (id) => collections.find((c) => c.id === id)?.nom ?? id;
 /** Tout le contenu de `recettes.json`. */
-const contenuDesRecettes = () => ({ version: 1, categories: catégories, collections, recettes });
+const contenuDesRecettes = () => ({ version: 1, categories: catégories, collections, carrousels, recettes });
 
 const textePlein = (texte) => typeof texte === 'string' && texte.trim() !== '';
 function sansDoublon(liste, valide) {
@@ -1268,7 +1435,7 @@ function recetteValide(r) {
     && typeof r.titre === 'string' && r.titre.trim() !== '' && estIdentifiant(r.categorie) && (r.collection === undefined || estIdentifiant(r.collection))
     && entierPositif(r.portions, 1) && entierPositif(r.preparation, 0) && (r.cuisson === null || entierPositif(r.cuisson, 0))
     && dateValide(r.arrivee) && lignesPleines(r.ingredients) && lignesPleines(r.etapes)
-    && r.photo !== undefined && photoValide(r.photo) && sourceValide(r.source) && typeof r.affichee === 'boolean';
+    && r.photo !== undefined && photoValide(r.photo) && sourceValide(r.source) && régimesValides(r.regimes) && typeof r.affichee === 'boolean';
 }
 
 const direRecettes = (texte, genre) => dire(texte, genre, 'étatRecettes');
@@ -1288,7 +1455,7 @@ async function chargerRecettes() {
     const lu = await lireFichier(FICHIER_RECETTES);
     finirLaRecette();
     if (lu === null) {
-      recettes = []; catégories = CATÉGORIES_DE_LAPP.map((c) => ({ ...c })); collections = [];
+      recettes = []; catégories = CATÉGORIES_DE_LAPP.map((c) => ({ ...c })); collections = []; carrousels = carrouselsParDéfaut();
       shaRecettes = null; idsEnLigne = new Set(); marquerRecettes(false); afficherRecettes();
       direRecettes('Pas encore de recettes.json dans le dépôt : la première publication le créera.', 'ok');
       return;
@@ -1299,6 +1466,8 @@ async function chargerRecettes() {
     catégories = lues.length > 0 ? lues : CATÉGORIES_DE_LAPP.map((c) => ({ ...c }));
     collections = sansDoublon(lu.contenu.collections, (c) => textePlein(c.nom));
     compléterLeRangement(recettes);
+    carrousels = carrouselsParDéfaut().map((k, rang) => (carrouselValide(lu.contenu.carrousels?.[rang]) ? lu.contenu.carrousels[rang] : k));
+    fermerLImportDImages();
     choisiesEnGroupe.clear();
     shaRecettes = lu.sha;
     idsEnLigne = new Set(recettes.map((r) => r.id));
@@ -1313,50 +1482,89 @@ async function chargerRecettes() {
 }
 
 /**
- * Enregistre la liste et les photos en **un seul commit** : le site ne montre
- * jamais une recette sans sa photo. Les photos que plus aucune recette ne cite
- * sont retirées du dépôt (l'historique les garde).
+ * GitHub accepte environ 80 envois par minute et 500 par heure. Au-delà de
+ * quelques dizaines de photos, on tient ce rythme au lieu de se faire refuser.
  */
+const PAR_RAFALE = 40;
+const RYTHME_MS = 900;
+let ATTENTE_APRÈS_REFUS_MS = 60000;
+const patienter = (ms) => new Promise((fini) => setTimeout(fini, ms));
+
+/** Envoie une photo et rend son empreinte. Un refus pour excès, après de premiers envois réussis, se retente. */
+async function envoyerLaPhoto(demander, octets, déjàRéussi, annoncer) {
+  const corps = { content: octetsVersBase64(octets), encoding: 'base64' };
+  for (let essai = 1; ; essai++) {
+    try { return (await demander('/git/blobs', corps)).sha; } catch (e) {
+      const excès = e instanceof ErreurGitHub && (e.statut === 429 || (e.statut === 403 && déjàRéussi));
+      if (!excès || essai === 4) throw e;
+      annoncer('GitHub demande une pause : l’envoi reprend tout seul dans une minute. Laissez la page ouverte.');
+      await patienter(ATTENTE_APRÈS_REFUS_MS);
+    }
+  }
+}
+
+/**
+ * Enregistre une liste et ses photos en **un seul commit** : le site ne montre
+ * jamais une recette ou une semaine sans sa photo. Les photos que la liste en
+ * ligne citait et ne cite plus sont retirées du dépôt (l'historique les garde) ;
+ * un fichier déposé à la main reste. Rend la nouvelle empreinte de la liste.
+ */
+async function publierAvecSesPhotos({ fichier, clé, contenu, sha, message, dire: annoncer }) {
+  const avec = jeton;
+  const demander = (chemin, corps, méthode = 'POST') => appeler(chemin, { méthode, corps }, avec);
+  const photosDe = (liste) => new Set((Array.isArray(liste) ? liste : []).map((x) => x?.photo?.fichier).filter((f) => typeof f === 'string'));
+  const citées = photosDe(contenu[clé]);
+  const tête = (await appeler(`/git/ref/heads/${BRANCHE}`, {}, avec)).object.sha;
+  const actuel = await lireFichier(fichier, tête, avec);
+  if ((actuel?.sha ?? null) !== sha) throw new ErreurGitHub(409);
+  let enLigne = [];
+  try { enLigne = (await appeler(`/contents/${DOSSIER_PHOTOS}?ref=${tête}`, {}, avec)).map((f) => f.path); } catch (e) {
+    if (e.statut !== 404) throw e;
+  }
+
+  const changements = [];
+  const àEnvoyer = [...citées].filter((f) => photosNeuves.has(f) && !enLigne.includes(f));
+  for (const [i, photo] of àEnvoyer.entries()) {
+    const neuve = photosNeuves.get(photo);
+    // Déjà envoyée par une publication interrompue : GitHub l'a gardée.
+    if (neuve.blob === undefined) {
+      const reste = àEnvoyer.length - i;
+      annoncer(`Envoi des photos, ${i + 1} sur ${àEnvoyer.length}${àEnvoyer.length > PAR_RAFALE ? ` (environ ${Math.max(1, Math.round((reste * RYTHME_MS) / 60000))} min)` : ''}…`);
+      const départ = Date.now();
+      neuve.blob = await envoyerLaPhoto(demander, neuve.octets, i > 0, annoncer);
+      const attente = RYTHME_MS - (Date.now() - départ);
+      if (àEnvoyer.length > PAR_RAFALE && attente > 0) await patienter(attente);
+    }
+    changements.push({ path: photo, mode: '100644', type: 'blob', sha: neuve.blob });
+  }
+  for (const photo of photosDe(actuel?.contenu[clé])) {
+    if (enLigne.includes(photo) && !citées.has(photo)) changements.push({ path: photo, mode: '100644', type: 'blob', sha: null });
+  }
+  annoncer('Publication…');
+  const liste = await demander('/git/blobs', { content: octetsVersBase64(enJSON(contenu)), encoding: 'base64' });
+  changements.push({ path: fichier, mode: '100644', type: 'blob', sha: liste.sha });
+
+  const base = (await appeler(`/git/commits/${tête}`, {}, avec)).tree.sha;
+  let arbre;
+  try { arbre = await demander('/git/trees', { base_tree: base, tree: changements }); } catch (e) {
+    // GitHub a pu oublier une photo envoyée plus tôt : la prochaine publication les renverra toutes.
+    for (const photo of àEnvoyer) delete photosNeuves.get(photo).blob;
+    throw e;
+  }
+  const commit = await demander('/git/commits', { message, tree: arbre.sha, parents: [tête] });
+  await demander(`/git/refs/heads/${BRANCHE}`, { sha: commit.sha, force: false }, 'PATCH');
+  return liste.sha;
+}
+
 async function publierRecettes() {
   if (!$('blocRecette').hidden && !confirm('La recette ouverte dans le formulaire n’est pas enregistrée : elle ne sera pas publiée. Continuer ?')) return;
   commencerLaPublication();
   direRecettes('Publication…');
-  const avec = jeton;
-  const demander = (chemin, corps, méthode = 'POST') => appeler(chemin, { méthode, corps }, avec);
   const àPublier = JSON.stringify(contenuDesRecettes());
-  const citées = new Set(recettes.filter((r) => r.photo !== null).map((r) => r.photo.fichier));
+  const contenu = JSON.parse(àPublier);
   try {
-    const tête = (await appeler(`/git/ref/heads/${BRANCHE}`, {}, avec)).object.sha;
-    const actuel = await lireFichier(FICHIER_RECETTES, tête, avec);
-    if ((actuel?.sha ?? null) !== shaRecettes) throw new ErreurGitHub(409);
-    let enLigne = [];
-    try { enLigne = (await appeler(`/contents/${DOSSIER_PHOTOS}?ref=${tête}`, {}, avec)).map((f) => f.path); } catch (e) {
-      if (e.statut !== 404) throw e;
-    }
-
-    const changements = [];
-    const àEnvoyer = [...citées].filter((f) => photosNeuves.has(f) && !enLigne.includes(f));
-    for (const [i, fichier] of àEnvoyer.entries()) {
-      direRecettes(`Envoi des photos, ${i + 1} sur ${àEnvoyer.length}…`);
-      const blob = await demander('/git/blobs', { content: octetsVersBase64(photosNeuves.get(fichier).octets), encoding: 'base64' });
-      changements.push({ path: fichier, mode: '100644', type: 'blob', sha: blob.sha });
-    }
-    // Ne retire que ce que la liste en ligne citait : un fichier déposé à la main reste.
-    const citéesAvant = (Array.isArray(actuel?.contenu.recettes) ? actuel.contenu.recettes : []).map((r) => r?.photo?.fichier);
-    for (const fichier of new Set(citéesAvant)) {
-      if (enLigne.includes(fichier) && !citées.has(fichier)) changements.push({ path: fichier, mode: '100644', type: 'blob', sha: null });
-    }
-    direRecettes('Publication…');
-    const liste = await demander('/git/blobs', { content: octetsVersBase64(enJSON(JSON.parse(àPublier))), encoding: 'base64' });
-    changements.push({ path: FICHIER_RECETTES, mode: '100644', type: 'blob', sha: liste.sha });
-
-    const base = (await appeler(`/git/commits/${tête}`, {}, avec)).tree.sha;
-    const arbre = await demander('/git/trees', { base_tree: base, tree: changements });
-    const commit = await demander('/git/commits', { message: 'Recettes : mise à jour depuis la page de gestion', tree: arbre.sha, parents: [tête] });
-    await demander(`/git/refs/heads/${BRANCHE}`, { sha: commit.sha, force: false }, 'PATCH');
-
-    shaRecettes = liste.sha;
-    idsEnLigne = new Set(JSON.parse(àPublier).recettes.map((r) => r.id));
+    shaRecettes = await publierAvecSesPhotos({ fichier: FICHIER_RECETTES, clé: 'recettes', contenu, sha: shaRecettes, message: 'Recettes : mise à jour depuis la page de gestion', dire: direRecettes });
+    idsEnLigne = new Set(contenu.recettes.map((r) => r.id));
     // Un changement fait pendant l'envoi reste à publier.
     marquerRecettes(JSON.stringify(contenuDesRecettes()) !== àPublier);
     if (!recettesModifiées) direRecettes('Publié. Le site sert les recettes d’ici une minute environ.', 'ok');
@@ -1400,6 +1608,9 @@ function remplirLesListes() {
   remplir('fCatégorie', [['', 'Toutes'], ...catégories.map((c) => [c.id, `${c.plusieurs} (${compter((r) => r.categorie === c.id)})`])]);
   remplir('gCollection', [['', 'Ranger dans…'], ...cols, ['-', 'Aucune collection']]);
   remplir('gCatégorie', [['', 'Catégorie…'], ...cats]);
+  remplir('fRégime', [['', 'Tous'], ['-', `Devinés par l’app (${compter((r) => r.regimes === undefined)})`], ...RÉGIMES.map(([id, nom]) => [id, `${nom} (${compter((r) => r.regimes?.includes(id) === true)})`]), ['aucun', `Aucun ne convient (${compter((r) => r.regimes?.length === 0)})`]]);
+  remplir('gRégime', [['', 'Régimes…'], ...RÉGIMES.map(([id, nom]) => [`+${id}`, `Ajouter ${nom}`]), ...RÉGIMES.map(([id, nom]) => [`-${id}`, `Enlever ${nom}`]), ['aucun', 'Aucun ne convient'], ['devines', 'Laisser l’app deviner']]);
+  remplir('gCarrousel', [['', 'Mettre dans un carrousel…'], ...carrousels.map((k, rang) => [String(rang), `${rang === 0 ? 'Premier' : 'Second'} : ${k.titre}`])]);
   remplir('rCatégorie', cats);
   remplir('rCollection', [['', 'Aucune'], ...cols]);
   $('nomsCollections').replaceChildren(...collections.map((c) => new Option('', c.nom)));
@@ -1408,11 +1619,12 @@ function remplirLesListes() {
 /** L'ordre de l'app : les plus récentes d'abord, puis par titre. */
 function recettesFiltrées() {
   const mots = sansAccent($('fTexte').value).split(/\s+/).filter((m) => m !== '');
-  const [collection, catégorie, état] = [$('fCollection').value, $('fCatégorie').value, $('fÉtat').value];
+  const [collection, catégorie, régime, état] = [$('fCollection').value, $('fCatégorie').value, $('fRégime').value, $('fÉtat').value];
   return recettes
     .filter((r) => collection === '' || (collection === '-' ? r.collection === undefined : r.collection === collection))
     .filter((r) => catégorie === '' || r.categorie === catégorie)
-    .filter((r) => état === '' || (état === 'affichee' ? r.affichee : état === 'masquee' ? !r.affichee : r.photo === null))
+    .filter((r) => régime === '' || (régime === '-' ? r.regimes === undefined : régime === 'aucun' ? r.regimes?.length === 0 : r.regimes?.includes(régime) === true))
+    .filter((r) => état === '' || (état === 'affichee' ? r.affichee : état === 'masquee' ? !r.affichee : état === 'photo-masquee' ? r.photo !== null && !r.affichee : état === 'ia' ? parIA(r.photo?.licence) : r.photo === null))
     .filter((r) => { if (mots.length === 0) return true; const texte = sansAccent([r.titre, ...r.ingredients].join(' ')); return mots.every((m) => texte.includes(m)); })
     .sort((a, b) => b.arrivee.localeCompare(a.arrivee) || a.titre.localeCompare(b.titre, 'fr'));
 }
@@ -1420,6 +1632,7 @@ function recettesFiltrées() {
 function afficherRecettes() {
   remplirLesListes();
   afficherLeRangement();
+  afficherLesCarrousels();
   // Les semaines montrent les titres, les photos et l'état de leurs recettes.
   afficherSemaines();
   const filtrées = recettesFiltrées();
@@ -1427,6 +1640,8 @@ function afficherRecettes() {
   liste.replaceChildren(...filtrées.slice(0, montrées).map((r) => {
     const précisions = [libelléCatégorie(r.categorie), duréeLisible(r.preparation + (r.cuisson ?? 0)), `${r.portions} pers.`, `arrivée le ${dateLisible(r.arrivee)}`];
     if (r.collection !== undefined) précisions.push(nomCollection(r.collection));
+    if (r.regimes !== undefined) précisions.push(r.regimes.length === 0 ? 'aucun régime' : libellésDesRégimes(r.regimes).join(', '));
+    if (parIA(r.photo?.licence)) précisions.push(r.photo.licence === IMAGE_IA ? 'image d’IA' : 'photo retouchée par IA');
     if (!r.affichee) précisions.push('masquée');
     return rangée({
       affichee: r.affichee,
@@ -1453,7 +1668,7 @@ function afficherRecettes() {
   $('toutChoisir').textContent = toutes ? 'Ne rien choisir' : `Choisir les ${filtrées.length} filtrées`;
   $('toutChoisir').disabled = filtrées.length === 0;
   $('nombreChoisies').textContent = choisiesEnGroupe.size === 0 ? 'Aucune choisie' : `${pluriel(choisiesEnGroupe.size, 'recette')} choisie${choisiesEnGroupe.size > 1 ? 's' : ''}`;
-  for (const id of ['gAfficher', 'gMasquer', 'gCollection', 'gCatégorie', 'gRetirer']) $(id).disabled = choisiesEnGroupe.size === 0;
+  for (const id of ['gAfficher', 'gMasquer', 'gCollection', 'gCatégorie', 'gRégime', 'gCarrousel', 'gRetirer']) $(id).disabled = choisiesEnGroupe.size === 0;
   $('choisirPlusieurs').textContent = enGroupe ? 'Terminer' : 'Choisir plusieurs';
   $('choisirPlusieurs').setAttribute('aria-pressed', String(enGroupe));
 }
@@ -1465,7 +1680,7 @@ function filtrer() {
   afficherRecettes();
 }
 $('fTexte').addEventListener('input', filtrer);
-for (const id of ['fCollection', 'fCatégorie', 'fÉtat']) $(id).addEventListener('change', filtrer);
+for (const id of ['fCollection', 'fCatégorie', 'fRégime', 'fÉtat']) $(id).addEventListener('change', filtrer);
 $('suiteRecettes').addEventListener('click', () => { montrées += PAR_PAGE; afficherRecettes(); });
 
 // ——— Les actions sur plusieurs recettes ———
@@ -1512,6 +1727,21 @@ $('gCatégorie').addEventListener('change', () => {
   const id = $('gCatégorie').value;
   $('gCatégorie').value = '';
   if (id !== '') changerLeGroupe((r) => { r.categorie = id; }, `catégorie « ${libelléCatégorie(id)} »`);
+});
+$('gRégime').addEventListener('change', () => {
+  const choix = $('gRégime').value;
+  $('gRégime').value = '';
+  if (choix === '') return;
+  if (choix === 'devines') { changerLeGroupe((r) => { delete r.regimes; }, 'régimes devinés par l’app'); return; }
+  if (choix === 'aucun') { changerLeGroupe((r) => { r.regimes = []; }, 'aucun régime ne convient'); return; }
+  const [présent, id] = [choix[0] === '+', choix.slice(1)];
+  const nom = RÉGIMES.find(([r]) => r === id)[1];
+  const lot = recettes.filter((r) => choisiesEnGroupe.has(r.id));
+  // Un premier régime arrête la devinette : tous les autres deviennent « ne convient pas ».
+  const neuves = lot.filter((r) => r.regimes === undefined).length;
+  if (présent && neuves > 0 && !confirm(`${pluriel(neuves, 'recette')} ${neuves > 1 ? 'n’ont' : 'n’a'} pas encore d’étiquettes choisies. Après « ${nom} », l’app ne devinera plus rien pour ${neuves > 1 ? 'elles' : 'elle'} : les autres régimes seront considérés comme ne convenant pas. Continuer ?`)) return;
+  // Enlever n'a de sens que sur des étiquettes choisies : sinon l'app continue de deviner.
+  changerLeGroupe((r) => { if (présent || r.regimes !== undefined) r.regimes = régimesAvec(r.regimes ?? [], id, présent); }, présent ? `« ${nom} » ajouté` : `« ${nom} » enlevé là où les étiquettes sont choisies`);
 });
 $('gRetirer').addEventListener('click', () => {
   const citées = new Set(semaines.flatMap((s) => s.recettes));
@@ -1673,6 +1903,21 @@ function aujourdhui() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+const régimesCochés = () => RÉGIMES.map(([id]) => id).filter((id) => $(`régime-${id}`).checked);
+function cocherLesRégimes(liste) { for (const [id] of RÉGIMES) $(`régime-${id}`).checked = liste.includes(id); }
+function montrerRégimes() { $('choixRégimes').hidden = $('rRégimes').value !== 'choisis'; }
+$('casesRégimes').append(...RÉGIMES.map(([id, nom]) => {
+  const label = document.createElement('label');
+  const coche = document.createElement('input');
+  coche.type = 'checkbox';
+  coche.className = 'coche';
+  coche.id = `régime-${id}`;
+  coche.addEventListener('change', () => cocherLesRégimes(régimesAvec(régimesCochés(), id, coche.checked)));
+  label.append(coche, nom);
+  return label;
+}));
+$('rRégimes').addEventListener('change', montrerRégimes);
+
 function finirLaRecette() {
   formulaireOuvert += 1;
   fermerLaRecherche();
@@ -1705,6 +1950,8 @@ function ouvrirLaRecette(r) {
     $('rIngrédients').value = r.ingredients.join('\n');
     $('rÉtapes').value = r.etapes.join('\n');
     $('rAffichée').checked = r.affichee;
+    $('rRégimes').value = r.regimes === undefined ? 'devines' : 'choisis';
+    cocherLesRégimes(r.regimes ?? []);
     if (r.source !== undefined) {
       $('rOrigine').value = 'source';
       if (![...$('tLicence').options].some((o) => o.value === r.source.licence)) $('tLicence').add(new Option(r.source.licence));
@@ -1726,6 +1973,7 @@ function ouvrirLaRecette(r) {
   $('validerRecette').textContent = r === null ? 'Ajouter' : 'Enregistrer';
   montrerPhoto();
   montrerOrigine();
+  montrerRégimes();
   conseiller();
   $('blocRecette').hidden = false;
   $('blocRecette').scrollIntoView({ behavior: 'smooth' });
@@ -1755,6 +2003,8 @@ $('rIngrédients').addEventListener('input', conseiller);
 /** Ce qu'une licence demande, en une phrase ; le détail est dans l'aide. */
 function conseilDeLicence(licence, pourUnTexte) {
   if (licence === MA_PHOTO) return 'Votre photo : aucun crédit à donner.';
+  if (licence === IMAGE_IA) return 'L’app écrit « Image IA » sur la carte et « Image générée par IA » sur la fiche.';
+  if (licence.endsWith(RETOUCHE_IA)) return `L’app écrit « Retouchée par IA ». ${conseilDeLicence(licence.slice(0, -RETOUCHE_IA.length), pourUnTexte)}`;
   if (licence === 'CC0' || licence === 'Domaine public') return 'Libre, sans condition. Gardez la page d’origine comme preuve.';
   if (licence === 'Licence Ouverte 2.0') return 'À créditer : la source et la date de mise à jour des données.';
   if (licence.startsWith('CC BY-SA')) return pourUnTexte ? 'À éviter pour un texte : votre version devrait être partagée sous la même licence.' : 'Précaution : auteur obligatoire, et la photo doit rester sous cette licence. Ne la retouchez pas.';
@@ -1782,7 +2032,7 @@ function montrerPhoto() {
   $('crédit').hidden = photoDuFormulaire === null;
   if (photoDuFormulaire !== null) $('aperçu').src = photoDuFormulaire.adresse; else $('aperçu').removeAttribute('src');
   conseillerLaLicence();
-  const mienne = $('rLicence').value === MA_PHOTO;
+  const mienne = sansOrigine($('rLicence').value);
   $('blocAuteur').hidden = mienne;
   $('blocSource').hidden = mienne;
 }
@@ -1813,19 +2063,29 @@ async function réduire(adresse, dUnAutreSite = false) {
   return blob;
 }
 
-function choisirLicence(licence) {
-  if (![...$('rLicence').options].some((o) => o.value === licence)) $('rLicence').add(new Option(licence));
-  $('rLicence').value = licence;
+function choisirLicence(licence, champ = 'rLicence') {
+  if (![...$(champ).options].some((o) => o.value === licence)) $(champ).add(new Option(licence));
+  $(champ).value = licence;
 }
 
 /** Le crédit de la photo qu'on est allé télécharger sur un site : il se pose sur le prochain fichier choisi. */
 let créditAttendu = null;
 
-/** Pose une photo réduite dans le formulaire, avec son crédit. `false` si on a changé de recette entre-temps. */
-async function poserLaPhoto(blob, crédit, pour) {
+/** Les octets d'une photo et sa marque, qui donne un nouveau nom à chaque nouvelle photo. */
+async function octetsEtMarque(blob) {
   const octets = new Uint8Array(await blob.arrayBuffer());
   const empreinte = new Uint8Array(await crypto.subtle.digest('SHA-256', octets));
-  const marque = [...empreinte.subarray(0, 4)].map((o) => o.toString(16).padStart(2, '0')).join('');
+  return { octets, marque: [...empreinte.subarray(0, 4)].map((o) => o.toString(16).padStart(2, '0')).join('') };
+}
+
+/** Réduit le fichier choisi, ou dit pourquoi il ne se lit pas. */
+async function réduireLeFichier(adresse) {
+  try { return await réduire(adresse); } catch { throw new Error('Ce navigateur ne sait pas lire cette image. Exportez-la en JPEG, ou essayez avec Safari pour une photo HEIC.'); }
+}
+
+/** Pose une photo réduite dans le formulaire, avec son crédit. `false` si on a changé de recette entre-temps. */
+async function poserLaPhoto(blob, crédit, pour) {
+  const { octets, marque } = await octetsEtMarque(blob);
   if (pour !== formulaireOuvert || $('blocRecette').hidden) return false;
   photoDuFormulaire = { fichier: null, marque, octets, adresse: URL.createObjectURL(blob) };
   choisirLicence(crédit?.licence ?? MA_PHOTO);
@@ -1844,9 +2104,7 @@ $('rPhoto').addEventListener('change', async () => {
   const pour = formulaireOuvert;
   const adresse = URL.createObjectURL(fichier);
   try {
-    let blob;
-    try { blob = await réduire(adresse); } catch { throw new Error('Ce navigateur ne sait pas lire cette image. Exportez-la en JPEG, ou essayez avec Safari pour une photo HEIC.'); }
-    await poserLaPhoto(blob, créditAttendu, pour);
+    await poserLaPhoto(await réduireLeFichier(adresse), créditAttendu, pour);
   } catch (e) {
     $('rPhoto').value = '';
     $('erreurRecette').textContent = messageDe(e);
@@ -2216,7 +2474,7 @@ const nombre = (id) => ($(id).value.trim() === '' ? null : Number($(id).value));
 $('formulaireRecette').addEventListener('submit', (évènement) => {
   évènement.preventDefault();
   const titre = $('rTitre').value.trim();
-  const mienne = $('rLicence').value === MA_PHOTO;
+  const mienne = sansOrigine($('rLicence').value);
   const auteur = mienne ? '' : $('rAuteur').value.trim();
   const source = mienne ? '' : $('rSource').value.trim();
   const r = {
@@ -2233,6 +2491,7 @@ $('formulaireRecette').addEventListener('submit', (évènement) => {
     affichee: $('rAffichée').checked,
   };
   if ($('rCollection').value !== '') r.collection = $('rCollection').value;
+  if ($('rRégimes').value === 'choisis') r.regimes = régimesCochés();
   if ($('rOrigine').value === 'source') {
     r.source = { auteur: $('tAuteur').value.trim(), licence: $('tLicence').value, adresse: $('tAdresse').value.trim(), date: $('tDate').value === '' ? null : $('tDate').value, adaptee: $('tAdapté').checked };
   }
@@ -2275,6 +2534,410 @@ $('formulaireRecette').addEventListener('submit', (évènement) => {
   if (suivante !== null) { chercherSaPhoto(suivante); return; }
   if (veutLaSuivante) direRecettes('C’était la dernière recette sans photo de cette liste. Changements à publier.');
   $('panneauRecettes').scrollIntoView({ behavior: 'smooth' });
+});
+
+// ——— Les carrousels de Découvrir ———
+
+/*
+ * Deux réglages, dans l'ordre de la page Découvrir. L'app applique les mêmes
+ * règles (`remplirLesCarrousels`, `src/rechercher/v6.ts`).
+ */
+const TITRES_DES_CONTENUS = { nouveautes: 'Nouveautés de la semaine', saison: 'De saison' };
+const NOMBRE_MAX = 30;
+
+/** Le titre que prend un carrousel quand on choisit son contenu ; `null` pour une liste à la main. */
+const titreDuContenu = (contenu, id) => TITRES_DES_CONTENUS[contenu]
+  ?? (contenu === 'categorie' ? catégories.find((c) => c.id === id)?.plusieurs : contenu === 'collection' ? nomCollection(id) : null) ?? null;
+
+/** Ce que cite un carrousel doit exister : une catégorie, une collection ou une recette retirée s'en va aussi d'ici. */
+function nettoyerLesCarrousels() {
+  for (const k of carrousels) {
+    const perdue = (k.contenu === 'categorie' && !catégories.some((c) => c.id === k.id)) || (k.contenu === 'collection' && !collections.some((c) => c.id === k.id));
+    if (perdue) Object.assign(k, { contenu: 'nouveautes', id: null, titre: TITRES_DES_CONTENUS.nouveautes });
+    k.recettes = k.recettes.filter((id) => recettes.some((r) => r.id === id));
+  }
+}
+
+/** Ce qu'on verra, en une phrase. */
+function bilanDuCarrousel(k) {
+  const affichées = recettes.filter((r) => r.affichee);
+  if (k.contenu === 'nouveautes') return `Les ${k.nombre} dernières arrivées, après les publications des réseaux sociaux.`;
+  if (k.contenu === 'saison') return `Au plus ${k.nombre} recettes dont un ingrédient est de saison ce mois-ci.`;
+  if (k.contenu === 'choix') {
+    const n = k.recettes.filter((id) => affichées.some((r) => r.id === id)).length;
+    return k.recettes.length === 0 ? 'Aucune recette choisie : dans la liste, touchez « Choisir plusieurs », puis « Mettre dans un carrousel… ».'
+      : `${pluriel(n, 'recette')} dans l’app${n < k.recettes.length ? `, ${k.recettes.length - n} masquée${k.recettes.length - n > 1 ? 's' : ''}` : ''}.`;
+  }
+  const n = affichées.filter((r) => (k.contenu === 'categorie' ? r.categorie : r.collection) === k.id).length;
+  if (n === 0) return 'Aucune recette cochée ici : la rangée ne s’affichera pas.';
+  return n > k.nombre ? `${n} recettes cochées : l’app en montre ${k.nombre}, et change chaque jour.` : `${pluriel(n, 'recette')} cochée${n > 1 ? 's' : ''}, toutes montrées.`;
+}
+
+function afficherLesCarrousels() {
+  nettoyerLesCarrousels();
+  const changer = () => { marquerRecettes(true); afficherRecettes(); };
+  const champ = (texte, élément, classe = '') => { const l = document.createElement('label'); l.className = classe; l.append(texte, élément); return l; };
+  $('carrousels').replaceChildren(...carrousels.map((k, rang) => {
+    const bloc = document.createElement('fieldset');
+    const légende = document.createElement('legend');
+    légende.textContent = rang === 0 ? 'Premier carrousel' : 'Second carrousel';
+    const grille = document.createElement('div');
+    grille.className = 'grille';
+
+    const contenu = document.createElement('select');
+    contenu.id = `kContenu${rang}`;
+    contenu.append(new Option('Les nouveautés', 'nouveautes'), new Option('Les recettes de saison', 'saison'));
+    for (const [nom, genre, liste] of [['Une catégorie', 'categorie', catégories.map((c) => [c.id, c.plusieurs])], ['Une collection', 'collection', collections.map((c) => [c.id, c.nom])]]) {
+      if (liste.length === 0) continue;
+      const groupe = document.createElement('optgroup');
+      groupe.label = nom;
+      groupe.append(...liste.map(([id, texte]) => new Option(texte, `${genre}:${id}`)));
+      contenu.append(groupe);
+    }
+    contenu.append(new Option('Des recettes choisies à la main', 'choix'));
+    contenu.value = k.id === null ? k.contenu : `${k.contenu}:${k.id}`;
+    contenu.addEventListener('change', () => {
+      const [genre, id = null] = contenu.value.split(':');
+      // Un titre qu'on n'a pas écrit soi-même suit le contenu.
+      const automatique = k.titre === titreDuContenu(k.contenu, k.id);
+      k.contenu = genre;
+      k.id = id;
+      if (automatique) k.titre = titreDuContenu(genre, id) ?? k.titre;
+      changer();
+    });
+
+    const titre = document.createElement('input');
+    titre.type = 'text';
+    titre.id = `kTitre${rang}`;
+    titre.value = k.titre;
+    titre.addEventListener('change', () => { k.titre = titre.value.trim() || titreDuContenu(k.contenu, k.id) || k.titre; changer(); });
+    grille.append(champ('Ce qu’il montre', contenu), champ('Titre dans l’app', titre));
+
+    if (k.contenu !== 'choix') {
+      const nombre = document.createElement('input');
+      nombre.type = 'number';
+      nombre.id = `kNombre${rang}`;
+      nombre.min = 1;
+      nombre.max = NOMBRE_MAX;
+      nombre.value = k.nombre;
+      nombre.addEventListener('change', () => { k.nombre = Math.min(NOMBRE_MAX, Math.max(1, Math.round(Number(nombre.value)) || 5)); changer(); });
+      grille.append(champ(`Combien de recettes (${NOMBRE_MAX} au plus)`, nombre));
+    }
+    const bilan = document.createElement('p');
+    bilan.className = 'sous petitTexte large';
+    bilan.textContent = bilanDuCarrousel(k);
+    grille.append(bilan);
+
+    if (k.contenu === 'choix' && k.recettes.length > 0) {
+      const liste = document.createElement('ol');
+      liste.className = 'large';
+      liste.style.cssText = 'display:grid; list-style:none; padding:0; color:inherit';
+      liste.append(...k.recettes.map((id, n) => {
+        const r = recettes.find((autre) => autre.id === id);
+        const li = document.createElement('li');
+        li.className = 'rangement';
+        const nom = document.createElement('span');
+        nom.style.flex = '1 1 160px';
+        nom.textContent = r.affichee ? r.titre : `${r.titre} (masquée)`;
+        const monter = bouton('↑', `Monter ${r.titre}`, () => { [k.recettes[n - 1], k.recettes[n]] = [k.recettes[n], k.recettes[n - 1]]; changer(); });
+        monter.disabled = n === 0;
+        li.append(nom, monter, bouton('Enlever', `Enlever ${r.titre} du carrousel`, () => { k.recettes.splice(n, 1); changer(); }, 'petit danger'));
+        return li;
+      }));
+      grille.append(liste);
+    }
+    bloc.append(légende, grille);
+    return bloc;
+  }));
+}
+
+$('gCarrousel').addEventListener('change', () => {
+  const rang = $('gCarrousel').value;
+  $('gCarrousel').value = '';
+  if (rang === '') return;
+  const k = carrousels[Number(rang)];
+  if (k.contenu !== 'choix') {
+    if (!confirm(`Le ${rang === '0' ? 'premier' : 'second'} carrousel montre « ${k.titre} ». Lui faire montrer les recettes choisies à la place ? Vous pourrez changer son titre.`)) return;
+    Object.assign(k, { contenu: 'choix', id: null });
+  }
+  // Dans l'ordre de la liste affichée, à la suite de celles déjà choisies.
+  const lot = recettesFiltrées().filter((r) => choisiesEnGroupe.has(r.id)).map((r) => r.id);
+  k.recettes = [...new Set([...k.recettes, ...lot])];
+  $('blocCarrousels').open = true;
+  marquerRecettes(true);
+  afficherRecettes();
+  direRecettes(`${pluriel(lot.length, 'recette')} dans le ${rang === '0' ? 'premier' : 'second'} carrousel. Changements à publier.`);
+});
+
+// ——— L'import d'images par lots ———
+
+/*
+ * Le dossier d'un lot d'illustration (`suivi_images.json`, schéma 3, et ses
+ * images). Chaque ligne du suivi se rattache à une recette du site par
+ * l'**adresse de sa page METRO**, la seule clé commune aux deux. Les images
+ * d'IA sont dans le dossier ; les photos libres se copient depuis leur banque.
+ * Une image d'IA porte la licence « Image générée par IA » (ou « …, retouchée
+ * par IA ») : c'est elle qui fait paraître la mention dans l'app.
+ */
+let suivi = null;
+let lignesImages = [];
+let écartsDeType = [];
+/** Change à chaque ouverture ou fermeture : une préparation en cours s'arrête. */
+let importDImages = 0;
+let enPréparation = false;
+
+const direImages = (texte, genre) => dire(texte, genre, 'étatImages');
+const adresseNette = (texte) => String(texte ?? '').trim().toLowerCase().replace(/^http:/, 'https:').replace(/[/?#]+$/, '');
+
+/** La licence à écrire pour une image du suivi, ou une raison de la refuser. */
+function licenceDuSuivi(image) {
+  if (image.type === 'ai_generated') return { licence: IMAGE_IA };
+  const brute = String(image.license ?? '').trim();
+  if (!['stock_photo', 'ai_edited_stock'].includes(image.type)) return { raison: 'origine de l’image inconnue' };
+  if (brute === '') return { raison: 'licence absente du suivi' };
+  if (image.commercial_use !== true || image.modifications_allowed !== true || /\b(?:NC|ND)\b/.test(brute)) return { raison: `licence qui ne convient pas (${brute})` };
+  if (!adresseWeb(image.source_url ?? '')) return { raison: 'page d’origine absente du suivi' };
+  if (/^CC BY/.test(brute) && !textePlein(image.author)) return { raison: 'auteur à créditer absent du suivi' };
+  const licence = brute.replace(/^(\w+) License$/, 'Licence $1');
+  return { licence: image.type === 'ai_edited_stock' ? licence + RETOUCHE_IA : licence };
+}
+
+/** L'adresse d'une photo libre à la bonne taille : Pexels sait réduire, l'original pèse des mégaoctets. */
+function adresseDuSuivi(image, largeur) {
+  const adresse = image.original_image_url ?? image.src;
+  if (!adresseWeb(adresse ?? '')) return null;
+  const u = new URL(adresse);
+  return u.hostname === 'images.pexels.com' ? `${u.origin}${u.pathname}?auto=compress&cs=tinysrgb&w=${largeur}` : adresse;
+}
+
+/** Croise le suivi avec les recettes du site. */
+function croiserLeSuivi(contenu, fichiers) {
+  const parAdresse = new Map(recettes.filter((r) => r.source !== undefined).map((r) => [adresseNette(r.source.adresse), r]));
+  const parNom = new Map(fichiers.map((f) => [f.name, f]));
+  const lignes = [];
+  const écarts = [];
+  const compte = { mêmes: 0, sansType: 0, sansImage: 0, absentes: 0 };
+  for (const m of contenu.recipes) {
+    if (m === null || typeof m !== 'object') continue;
+    const r = parAdresse.get(adresseNette(m.source_recipe_url));
+    const titre = r?.titre ?? String(m.title ?? 'Sans titre');
+    if (r === undefined) compte.absentes += 1;
+    else if (!estIdentifiant(m.recipe_type)) compte.sansType += 1;
+    else if (m.recipe_type === r.categorie) compte.mêmes += 1;
+    else écarts.push({ id: r.id, titre, type: m.recipe_type, choisie: catégories.some((c) => c.id === m.recipe_type), confirmé: /confirmée par l.utilisateur/.test(m.recipe_type_note ?? '') });
+
+    const image = m.image;
+    if (m.status !== 'validated' || image === null || typeof image !== 'object') { compte.sansImage += 1; continue; }
+    const { licence = null, raison: refus = null } = licenceDuSuivi(image);
+    const locale = image.storage === 'local';
+    const nom = String(image.relative_path ?? image.filename ?? '').split('/').pop();
+    const fichier = locale ? parNom.get(nom) ?? null : null;
+    const raison = r === undefined ? 'recette absente du site' : refus
+      ?? (locale && fichier === null ? `fichier ${nom} absent du dossier` : !locale && adresseDuSuivi(image, 800) === null ? 'adresse de l’image absente du suivi' : null);
+    lignes.push({
+      id: r?.id ?? null, titre, lot: Number.isInteger(m.batch) ? m.batch : null, raison, licence, image, fichier,
+      origine: image.type === 'ai_generated' ? 'ia' : image.type === 'ai_edited_stock' ? 'retouche' : 'libre',
+      choisie: false, vignette: null, échec: null,
+    });
+  }
+  return { lignes, écarts, compte };
+}
+
+const recetteDeLigne = (l) => recettes.find((r) => r.id === l.id) ?? null;
+const aUnePhoto = (l) => (recetteDeLigne(l)?.photo ?? null) !== null;
+
+function lignesVisibles() {
+  const [lot, origine, état] = [$('iLot').value, $('iOrigine').value, $('iÉtat').value];
+  return lignesImages.filter((l) => l.raison === null && recetteDeLigne(l) !== null
+    && (lot === '' || String(l.lot) === lot) && (origine === '' || l.origine === origine)
+    && (état === '' || (état === 'avec') === aUnePhoto(l)));
+}
+
+function libérerLesVignettes() {
+  for (const l of lignesImages) if (l.fichier !== null && l.vignette !== null) URL.revokeObjectURL(l.vignette);
+}
+
+function fermerLImportDImages() {
+  importDImages += 1;
+  libérerLesVignettes();
+  suivi = null; lignesImages = []; écartsDeType = [];
+  $('iDossier').value = $('iFichiers').value = '';
+  $('iListe').replaceChildren();
+  $('iContenu').hidden = $('blocImages').hidden = true;
+  direImages('');
+}
+
+function compterLesImages() {
+  const visibles = lignesVisibles();
+  const n = visibles.filter((l) => l.choisie).length;
+  $('iToutCocher').disabled = visibles.length === 0 || enPréparation;
+  $('iToutCocher').textContent = visibles.length > 0 && n === visibles.length ? 'Tout décocher' : `Cocher les ${visibles.length} affichées`;
+  $('iNombre').textContent = `${pluriel(n, 'image')} cochée${n > 1 ? 's' : ''} sur ${visibles.length}`;
+  $('iPréparer').disabled = n === 0 || enPréparation;
+  const remplacées = visibles.filter((l) => l.choisie && aUnePhoto(l)).length;
+  $('iPréparer').textContent = `Ajouter ${pluriel(n, 'image')} aux recettes${remplacées === 0 ? '' : `, dont ${remplacées} à remplacer`}`;
+}
+
+function afficherLesImages() {
+  const visibles = lignesVisibles();
+  $('iListe').replaceChildren(...visibles.map((l) => {
+    const r = recetteDeLigne(l);
+    if (l.vignette === null) l.vignette = l.fichier !== null ? URL.createObjectURL(l.fichier) : adresseDuSuivi(l.image, 200);
+    const détail = [`${[l.image.author, l.licence].filter(textePlein).join(', ')}${l.lot === null ? '' : ` · lot ${l.lot}`}`];
+    if (r.photo !== null) détail.push(` · a déjà une photo (${r.photo.licence})`);
+    if (l.échec !== null) { const e = document.createElement('span'); e.className = 'alerte'; e.textContent = ` · ${l.échec}`; détail.push(e); }
+    const li = rangée({ affichee: true, titre: l.titre, image: l.vignette, détail, choix: l.choisie, actions: [], cocher: (valeur) => { l.choisie = valeur; li.classList.toggle('choisieEnGroupe', valeur); compterLesImages(); } });
+    li.querySelector('.coche').disabled = enPréparation;
+    return li;
+  }));
+  if (visibles.length === 0) $('iListe').append(ensembleVide('Aucune image ne correspond à ces filtres.'));
+  compterLesImages();
+}
+
+function afficherLesTypes() {
+  const { mêmes, sansType } = suivi.compte;
+  const n = écartsDeType.length;
+  $('iRésuméTypes').textContent = `${pluriel(mêmes, 'recette')} de même type sur le site et dans le suivi, ${n} différente${n > 1 ? 's' : ''}${sansType === 0 ? '' : `, ${sansType} sans type dans le suivi`}.${n === 0 ? '' : ' Cochez celles où le suivi a raison.'}`;
+  $('iToutType').hidden = $('iAppliquerTypes').hidden = $('iListeTypes').hidden = n === 0;
+  const possibles = écartsDeType.filter((e) => catégories.some((c) => c.id === e.type));
+  const choisis = possibles.filter((e) => e.choisie).length;
+  $('iToutType').textContent = choisis === possibles.length ? 'Tout décocher' : 'Tout cocher';
+  $('iToutType').disabled = possibles.length === 0;
+  $('iAppliquerTypes').disabled = choisis === 0;
+  $('iAppliquerTypes').textContent = `Prendre le type du suivi pour ${pluriel(choisis, 'recette')}`;
+  $('iListeTypes').replaceChildren(...écartsDeType.map((e) => {
+    const r = recettes.find((autre) => autre.id === e.id);
+    const connue = catégories.some((c) => c.id === e.type);
+    const li = rangée({
+      affichee: true, titre: e.titre, image: r.photo === null ? null : adresseDePhoto(r.photo.fichier),
+      détail: [`Site : ${libelléCatégorie(r.categorie)} → suivi : ${libelléCatégorie(e.type)}${connue ? '' : ' (catégorie absente du site)'}${e.confirmé ? ' · confirmé par vous' : ''}`],
+      choix: e.choisie && connue, actions: [], cocher: (valeur) => { e.choisie = valeur; afficherLesTypes(); },
+    });
+    li.querySelector('.coche').disabled = !connue;
+    return li;
+  }));
+}
+
+function afficherLeSuivi() {
+  const bonnes = lignesImages.filter((l) => l.raison === null);
+  const refusées = lignesImages.filter((l) => l.raison !== null);
+  const déjà = bonnes.filter(aUnePhoto).length;
+  $('iRésumé').textContent = `${pluriel(lignesImages.length, 'image')} validée${lignesImages.length > 1 ? 's' : ''} dans le suivi : ${bonnes.length - déjà} à ajouter, ${déjà} pour une recette qui a déjà une photo${refusées.length === 0 ? '' : `, ${refusées.length} écartée${refusées.length > 1 ? 's' : ''}`}. ${pluriel(suivi.compte.sansImage, 'recette')} du suivi n’${suivi.compte.sansImage > 1 ? 'ont' : 'a'} pas encore d’image.`;
+  $('iÉcartées').hidden = refusées.length === 0;
+  $('iÉcartées').querySelector('summary').textContent = `Voir les ${refusées.length} écartées`;
+  $('iÉcartées').querySelector('ul').replaceChildren(...refusées.map((l) => { const li = document.createElement('li'); li.textContent = `${l.titre} : ${l.raison}`; return li; }));
+  const lots = [...new Set(bonnes.map((l) => l.lot).filter((n) => n !== null))].sort((a, b) => a - b);
+  remplir('iLot', [['', `Tous (${bonnes.length})`], ...lots.map((n) => [String(n), `Lot ${n} (${bonnes.filter((l) => l.lot === n).length})`])]);
+  afficherLesTypes();
+  afficherLesImages();
+}
+
+async function lireLeLot(liste) {
+  const fichiers = [...liste];
+  if (fichiers.length === 0) return;
+  const pour = ++importDImages;
+  $('iContenu').hidden = true;
+  direImages('Lecture du suivi…');
+  const json = fichiers.filter((f) => f.name === 'suivi_images.json').sort((a, b) => b.lastModified - a.lastModified)[0] ?? fichiers.find((f) => f.name.endsWith('.json'));
+  let contenu = null;
+  try { contenu = JSON.parse(await json.text()); } catch { /* le message ci-dessous suffit */ }
+  if (pour !== importDImages) return;
+  if (contenu === null || !Array.isArray(contenu.recipes)) { direImages('Il manque suivi_images.json dans ce que vous avez choisi, ou il est illisible.', 'erreur'); return; }
+  libérerLesVignettes();
+  const { lignes, écarts, compte } = croiserLeSuivi(contenu, fichiers);
+  suivi = { compte };
+  lignesImages = lignes;
+  écartsDeType = écarts;
+  $('iLot').value = $('iOrigine').value = '';
+  $('iÉtat').value = 'sans';
+  for (const l of lignes) l.choisie = l.raison === null && !aUnePhoto(l);
+  afficherLeSuivi();
+  $('iContenu').hidden = false;
+  direImages(`${pluriel(contenu.recipes.length, 'recette')} dans le suivi${textePlein(contenu.updated_on) && dateValide(contenu.updated_on) ? `, mis à jour le ${dateLisible(contenu.updated_on)}` : ''}${compte.absentes === 0 ? '' : `, dont ${compte.absentes} absente${compte.absentes > 1 ? 's' : ''} du site`}.`, 'ok');
+}
+
+/** Le blob réduit d'une ligne, après avoir vérifié que le fichier est bien celui du suivi. */
+async function imageDeLigne(l) {
+  if (l.fichier === null) {
+    try { return await réduire(adresseDuSuivi(l.image, 1200), true); } catch { throw new Error('la banque d’images ne répond pas'); }
+  }
+  if (textePlein(l.image.sha256)) {
+    const empreinte = new Uint8Array(await crypto.subtle.digest('SHA-256', await l.fichier.arrayBuffer()));
+    if ([...empreinte].map((o) => o.toString(16).padStart(2, '0')).join('') !== l.image.sha256.toLowerCase()) throw new Error('le fichier n’est pas celui du suivi');
+  }
+  const adresse = URL.createObjectURL(l.fichier);
+  try { return await réduireLeFichier(adresse); } finally { URL.revokeObjectURL(adresse); }
+}
+
+$('iPréparer').addEventListener('click', async () => {
+  // Le formulaire ouvert remettrait l'ancienne photo en s'enregistrant.
+  if (!$('blocRecette').hidden) { direImages('Enregistrez ou annulez d’abord la recette ouverte dans le formulaire.', 'erreur'); return; }
+  const lot = lignesVisibles().filter((l) => l.choisie);
+  const pour = importDImages;
+  const paraître = $('iParaître').checked;
+  let faites = 0;
+  enPréparation = true;
+  afficherLesImages();
+  for (const [n, l] of lot.entries()) {
+    dernierGeste = Date.now();
+    direImages(`Préparation, ${n + 1} sur ${lot.length} : ${l.titre}…`);
+    l.échec = null;
+    try {
+      const blob = await imageDeLigne(l);
+      const { octets, marque } = await octetsEtMarque(blob);
+      if (pour !== importDImages) break;
+      const r = recetteDeLigne(l);
+      if (r === null) throw new Error('la recette n’est plus dans la liste');
+      const fichier = `${DOSSIER_PHOTOS}/${r.id}-${marque}.jpg`;
+      photosNeuves.set(fichier, { octets, adresse: URL.createObjectURL(blob) });
+      const ia = l.licence === IMAGE_IA;
+      r.photo = { fichier, auteur: !ia && textePlein(l.image.author) ? l.image.author.trim() : null, licence: l.licence, source: ia ? null : l.image.source_url };
+      if (paraître) r.affichee = true;
+      l.choisie = false;
+      faites += 1;
+    } catch (e) {
+      l.échec = messageDe(e);
+    }
+  }
+  enPréparation = false;
+  if (faites > 0) { marquerRecettes(true); afficherRecettes(); direRecettes(`${pluriel(faites, 'image')} ajoutée${faites > 1 ? 's' : ''} aux recettes. Changements à publier.`); }
+  if (pour !== importDImages) return;
+  const ratées = lot.length - faites;
+  afficherLeSuivi();
+  direImages(`${pluriel(faites, 'image')} ajoutée${faites > 1 ? 's' : ''}.${ratées === 0 ? '' : ` ${ratées} en échec, encore cochée${ratées > 1 ? 's' : ''} : la raison est sur chaque ligne.`} ${faites > 0 ? 'Touchez « Publier », en haut, pour les envoyer.' : ''}`, ratées === 0 ? 'ok' : 'erreur');
+});
+
+$('importerImages').addEventListener('click', () => {
+  if (idsEnLigne === null) { direRecettes('Rechargez d’abord les recettes : la liste en ligne n’a pas pu être lue.', 'erreur'); return; }
+  $('blocImages').hidden = false;
+  $('blocImages').scrollIntoView({ behavior: 'smooth' });
+});
+$('iDossier').addEventListener('change', () => void lireLeLot($('iDossier').files));
+$('iFichiers').addEventListener('change', () => void lireLeLot($('iFichiers').files));
+$('iFermer').addEventListener('click', fermerLImportDImages);
+for (const id of ['iLot', 'iOrigine', 'iÉtat']) $(id).addEventListener('change', afficherLesImages);
+$('iToutCocher').addEventListener('click', () => {
+  const visibles = lignesVisibles();
+  const valeur = !visibles.every((l) => l.choisie);
+  for (const l of visibles) l.choisie = valeur;
+  afficherLesImages();
+});
+$('iToutType').addEventListener('click', () => {
+  const possibles = écartsDeType.filter((e) => catégories.some((c) => c.id === e.type));
+  const valeur = !possibles.every((e) => e.choisie);
+  for (const e of possibles) e.choisie = valeur;
+  afficherLesTypes();
+});
+$('iAppliquerTypes').addEventListener('click', () => {
+  if (!$('blocRecette').hidden) { direImages('Enregistrez ou annulez d’abord la recette ouverte dans le formulaire.', 'erreur'); return; }
+  const lot = écartsDeType.filter((e) => e.choisie && catégories.some((c) => c.id === e.type));
+  for (const e of lot) { const r = recettes.find((autre) => autre.id === e.id); if (r !== undefined) r.categorie = e.type; }
+  écartsDeType = écartsDeType.filter((e) => !lot.includes(e));
+  suivi.compte.mêmes += lot.length;
+  marquerRecettes(true);
+  afficherRecettes();
+  afficherLeSuivi();
+  direImages(`Type changé pour ${pluriel(lot.length, 'recette')}. Touchez « Publier », en haut, pour l’envoyer.`, 'ok');
 });
 
 // ——— L'import d'un fichier de recettes ———
@@ -2544,7 +3207,7 @@ $('validerImport').addEventListener('click', () => {
   if (ajoutées === 0) return;
   marquerRecettes(true);
   // On montre ce qui vient d'arriver.
-  for (const f of ['fTexte', 'fCatégorie', 'fÉtat', 'fCollection']) $(f).value = '';
+  for (const f of ['fTexte', 'fCatégorie', 'fRégime', 'fÉtat', 'fCollection']) $(f).value = '';
   remplirLesListes();
   $('fCollection').value = neuves[0].collection ?? '';
   filtrer();
@@ -2561,8 +3224,34 @@ let shaSemaines = null;
 let semainesModifiées = false;
 /** La semaine en cours de modification, ou `null` pour une nouvelle. */
 let semaineÉditée = null;
-/** Les identifiants des recettes choisies dans le formulaire, dans l'ordre. */
-let choisies = [];
+const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+/** Les repas d'un jour, et les places des catégories qu'on y propose. */
+const REPAS = [
+  ['petit-dejeuner', 'Petit-déjeuner', ['petit-dej', 'gouter', 'dessert']],
+  ['dejeuner', 'Déjeuner', ['entree', 'plat']],
+  ['diner', 'Dîner', ['entree', 'plat']],
+];
+const jourLibre = () => ({ 'petit-dejeuner': null, dejeuner: null, diner: null });
+/** Les sept jours du formulaire. */
+let composée = JOURS.map(jourLibre);
+/** La photo de la carte : `{ fichier, adresse }`, avec `marque` et `octets` si elle vient d'être choisie ; ou `null`. */
+let photoDeLaSemaine = null;
+/** Change à chaque ouverture : une photo encore en lecture ne se pose pas sur une autre semaine. */
+let formulaireDeSemaine = 0;
+
+/** Sept jours bien formés, ou `null` : une semaine d'avant les jours, ou abîmée. */
+function joursLus(jours) {
+  if (!Array.isArray(jours) || jours.length !== 7) return null;
+  const lus = jours.map((j) => Object.fromEntries(REPAS.map(([clé]) => [clé, typeof j?.[clé] === 'string' && j[clé] !== '' ? j[clé] : null])));
+  return recettesDesJours(lus).length === 0 ? null : lus;
+}
+
+/** Les recettes d'une semaine, sans doublon, dans l'ordre des repas. */
+function recettesDesJours(jours) {
+  return [...new Set(jours.flatMap((j) => REPAS.map(([clé]) => j[clé])).filter((id) => id !== null))];
+}
+
+const repasChoisis = (jours) => jours.reduce((n, j) => n + REPAS.filter(([clé]) => j[clé] !== null).length, 0);
 
 function semaineValide(s) {
   return s !== null && typeof s === 'object' && typeof s.id === 'string' && /^[a-z0-9-]+$/.test(s.id)
@@ -2592,7 +3281,11 @@ async function chargerSemaines() {
       return;
     }
     const brutes = Array.isArray(lu.contenu.semaines) ? lu.contenu.semaines : [];
-    semaines = brutes.filter(semaineValide);
+    semaines = brutes.filter(semaineValide).map((s) => {
+      const jours = joursLus(s.jours);
+      // Les recettes des jours sont toujours dans `recettes` : l'onglet Recettes s'y fie pour ne pas en retirer une citée.
+      return { ...s, photo: s.photo != null && photoValide(s.photo) ? s.photo : null, jours, recettes: jours === null ? s.recettes : [...new Set([...s.recettes, ...recettesDesJours(jours)])] };
+    });
     shaSemaines = lu.sha;
     marquerSemaines(false);
     afficherSemaines();
@@ -2616,10 +3309,8 @@ async function publierSemaines() {
   commencerLaPublication();
   direSemaines('Publication…');
   const àPublier = JSON.stringify(semaines);
-  const corps = { message: 'Semaines toutes prêtes : mise à jour depuis la page de gestion', content: octetsVersBase64(enJSON({ version: 1, semaines })), branch: BRANCHE };
-  if (shaSemaines !== null) corps.sha = shaSemaines;
   try {
-    shaSemaines = (await appeler(`/contents/${FICHIER_SEMAINES}`, { méthode: 'PUT', corps })).content.sha;
+    shaSemaines = await publierAvecSesPhotos({ fichier: FICHIER_SEMAINES, clé: 'semaines', contenu: { version: 1, semaines: JSON.parse(àPublier) }, sha: shaSemaines, message: 'Semaines toutes prêtes : mise à jour depuis la page de gestion', dire: direSemaines });
     // Un changement fait pendant l'envoi reste à publier.
     marquerSemaines(JSON.stringify(semaines) !== àPublier);
     if (!semainesModifiées) direSemaines('Publié. Le site sert les semaines d’ici une minute environ.', 'ok');
@@ -2638,9 +3329,15 @@ function afficherSemaines() {
   liste.replaceChildren();
   if (semaines.length === 0) liste.append(ensembleVide('Aucune semaine.'));
   semaines.forEach((s, rang) => {
-    const détail = [`${s.detail} · ${s.recettes.map((id) => recetteParId(id)?.titre ?? id).join(', ')}`];
+    const détail = [`${s.detail} · ${s.jours === null ? 'pas encore composée, « Bientôt » dans l’app' : `${repasChoisis(s.jours)} repas sur 21`}`];
     const masquées = s.recettes.filter((id) => recetteParId(id)?.affichee === false).length;
     const introuvables = idsEnLigne === null ? 0 : s.recettes.filter((id) => recetteParId(id) === null).length;
+    if (s.photo === null) {
+      const alerte = document.createElement('span');
+      alerte.className = 'alerte';
+      alerte.textContent = ' · sans photo à elle';
+      détail.push(alerte);
+    }
     for (const [n, mot] of [[masquées, 'masquée'], [introuvables, 'introuvable']]) {
       if (n === 0) continue;
       const alerte = document.createElement('span');
@@ -2655,13 +3352,13 @@ function afficherSemaines() {
     liste.append(rangée({
       affichee: s.affichee,
       titre: s.titre,
-      image: photoDeRecette(recetteParId(s.recettes[0])),
+      image: s.photo === null ? photoDeRecette(recetteParId(s.recettes[0])) : adresseDePhoto(s.photo.fichier),
       détail,
       cocher: (valeur) => { s.affichee = valeur; marquerSemaines(true); afficherSemaines(); },
       actions: [monter, descendre, bouton('Modifier', `Modifier ${s.titre}`, () => ouvrirLaSemaine(s)), bouton('Retirer', `Retirer ${s.titre}`, () => retirerSemaine(s), 'petit danger')],
     }));
   });
-  if (!$('blocSemaine').hidden) afficherLeChoix();
+  if (!$('blocSemaine').hidden) afficherLesJours();
 }
 
 function déplacerSemaine(rang, sens) {
@@ -2684,8 +3381,12 @@ function retirerSemaine(s) {
 
 function finirLaSemaine() {
   semaineÉditée = null;
-  choisies = [];
+  composée = JOURS.map(jourLibre);
+  photoDeLaSemaine = null;
+  formulaireDeSemaine += 1;
   $('formulaireSemaine').reset();
+  $('validerSemaine').disabled = false;
+  montrerPhotoDeSemaine();
   $('erreurSemaine').textContent = '';
   $('blocSemaine').hidden = true;
 }
@@ -2698,11 +3399,17 @@ function ouvrirLaSemaine(s) {
     $('sTitre').value = s.titre;
     $('sDétail').value = s.detail;
     $('sAffichée').checked = s.affichee;
-    choisies = [...s.recettes];
+    if (s.jours !== null) composée = s.jours.map((j) => ({ ...j }));
+    if (s.photo !== null) {
+      photoDeLaSemaine = { fichier: s.photo.fichier, adresse: adresseDePhoto(s.photo.fichier) };
+      choisirLicence(s.photo.licence, 'sLicence');
+      $('sSource').value = s.photo.source ?? '';
+    }
+    montrerPhotoDeSemaine();
   }
   $('titreSemaine').textContent = s === null ? 'Nouvelle semaine' : `Modifier « ${s.titre} »`;
   $('validerSemaine').textContent = s === null ? 'Ajouter' : 'Enregistrer';
-  afficherLeChoix();
+  afficherLesJours();
   $('blocSemaine').hidden = false;
   $('blocSemaine').scrollIntoView({ behavior: 'smooth' });
   $('sTitre').focus({ preventScroll: true });
@@ -2711,68 +3418,110 @@ function ouvrirLaSemaine(s) {
 $('nouvelleSemaine').addEventListener('click', () => ouvrirLaSemaine(null));
 $('annulerSemaine').addEventListener('click', finirLaSemaine);
 
-/** Les recettes choisies, dans l'ordre, et celles qu'on peut encore ajouter, par catégorie. */
-function afficherLeChoix() {
-  const liste = $('sRecettes');
-  liste.replaceChildren();
-  if (choisies.length === 0) liste.append(ensembleVide('Aucune recette choisie. La première donnera sa photo à la carte.'));
-  choisies.forEach((id, rang) => {
-    const r = recetteParId(id);
-    const titre = r?.titre ?? id;
-    const li = document.createElement('li');
-    li.className = 'choisie';
-    const vignette = document.createElement(photoDeRecette(r) === null ? 'div' : 'img');
-    if (photoDeRecette(r) !== null) { vignette.alt = ''; vignette.src = photoDeRecette(r); }
-    vignette.className = 'vignette';
-    const textes = document.createElement('div');
-    textes.className = 'textes';
-    const nom = document.createElement('span');
-    nom.className = 'titre';
-    nom.textContent = titre;
-    const précision = document.createElement('span');
-    précision.className = r === null ? 'detail alerte' : 'detail';
-    précision.textContent = r === null ? 'Introuvable dans les recettes' : `${libelléCatégorie(r.categorie)}${r.affichee ? '' : ' · masquée'}${rang === 0 ? ' · photo de la carte' : ''}`;
-    textes.append(nom, précision);
-    const actions = document.createElement('div');
-    actions.className = 'actions';
-    const échanger = (vers) => { [choisies[rang], choisies[vers]] = [choisies[vers], choisies[rang]]; afficherLeChoix(); };
-    const monter = bouton('↑', `Monter ${titre} dans la semaine`, () => échanger(rang - 1));
-    monter.disabled = rang === 0;
-    const descendre = bouton('↓', `Descendre ${titre} dans la semaine`, () => échanger(rang + 1));
-    descendre.disabled = rang === choisies.length - 1;
-    actions.append(monter, descendre, bouton('Enlever', `Enlever ${titre} de la semaine`, () => { choisies.splice(rang, 1); afficherLeChoix(); }, 'petit danger'));
-    li.append(vignette, textes, actions);
-    liste.append(li);
-  });
-
-  const ajout = $('sAjout');
-  ajout.replaceChildren(new Option('Choisir…', ''));
-  for (const { id: clé, un: libellé } of catégories) {
+/** Les recettes qu'un repas propose, par catégorie. */
+function optionsPour(places) {
+  const fragment = document.createDocumentFragment();
+  fragment.append(new Option('Libre', ''));
+  for (const { id: clé, un: libellé, repas } of catégories) {
+    if (!places.includes(repas)) continue;
     const groupe = document.createElement('optgroup');
     groupe.label = libellé;
-    recettes.filter((r) => r.categorie === clé && !choisies.includes(r.id))
+    recettes.filter((r) => r.categorie === clé)
       .sort((a, b) => a.titre.localeCompare(b.titre, 'fr'))
       .forEach((r) => groupe.append(new Option(r.affichee ? r.titre : `${r.titre} (masquée)`, r.id)));
-    if (groupe.childElementCount > 0) ajout.append(groupe);
+    if (groupe.childElementCount > 0) fragment.append(groupe);
   }
+  return fragment;
 }
 
-$('sAjout').addEventListener('change', () => {
-  const id = $('sAjout').value;
-  if (id === '') return;
-  choisies.push(id);
+/** Les sept jours du formulaire, trois listes chacun. */
+function afficherLesJours() {
+  const modèles = REPAS.map(([, , places]) => optionsPour(places));
+  $('sJours').replaceChildren(...JOURS.map((nom, rang) => {
+    const jour = document.createElement('div');
+    jour.className = 'jour';
+    const titre = document.createElement('h3');
+    titre.textContent = nom;
+    jour.append(titre);
+    REPAS.forEach(([clé, libellé], n) => {
+      const champ = document.createElement('label');
+      const choix = document.createElement('select');
+      choix.setAttribute('aria-label', `${libellé} de ${nom.toLowerCase()}`);
+      choix.append(modèles[n].cloneNode(true));
+      const id = composée[rang][clé];
+      if (id !== null && ![...choix.options].some((o) => o.value === id)) {
+        // Une recette retirée, ou d'une autre catégorie : on la montre au lieu de la perdre sans le dire.
+        choix.append(new Option(recetteParId(id)?.titre ?? `${id} (introuvable)`, id));
+      }
+      choix.value = id ?? '';
+      choix.addEventListener('change', () => {
+        composée[rang][clé] = choix.value === '' ? null : choix.value;
+        $('erreurSemaine').textContent = '';
+        afficherLeBilan();
+      });
+      champ.append(libellé, choix);
+      jour.append(champ);
+    });
+    return jour;
+  }));
+  afficherLeBilan();
+}
+
+/** Le compte des repas. */
+function afficherLeBilan() {
+  const n = repasChoisis(composée);
+  $('sCompte').textContent = n === 0 ? 'Aucun repas choisi : la carte garderait « Bientôt ».' : `${n} repas sur 21.${n < 21 ? ' Les autres seront des cases vides, à remplir dans l’app.' : ''}`;
+}
+
+function montrerPhotoDeSemaine() {
+  const sans = photoDeLaSemaine === null;
+  $('sBlocAperçu').hidden = $('sCrédit').hidden = sans;
+  if (sans) $('sAperçu').removeAttribute('src'); else $('sAperçu').src = photoDeLaSemaine.adresse;
+  $('sBlocSource').hidden = sansOrigine($('sLicence').value);
+  $('sConseil').textContent = conseilDeLicence($('sLicence').value, false);
+}
+$('sLicence').addEventListener('change', montrerPhotoDeSemaine);
+
+$('sPhoto').addEventListener('change', async () => {
+  const choisi = $('sPhoto').files[0];
+  if (choisi === undefined) return;
+  const pour = formulaireDeSemaine;
   $('erreurSemaine').textContent = '';
-  afficherLeChoix();
+  $('validerSemaine').disabled = true;
+  const adresse = URL.createObjectURL(choisi);
+  try {
+    const blob = await réduireLeFichier(adresse);
+    const lue = await octetsEtMarque(blob);
+    if (pour !== formulaireDeSemaine) return;
+    photoDeLaSemaine = { fichier: null, ...lue, adresse: URL.createObjectURL(blob) };
+    // Une nouvelle photo ne garde pas la page d'origine de l'ancienne.
+    $('sLicence').value = MA_PHOTO;
+    $('sSource').value = '';
+    montrerPhotoDeSemaine();
+  } catch (e) {
+    if (pour !== formulaireDeSemaine) return;
+    $('sPhoto').value = '';
+    $('erreurSemaine').textContent = messageDe(e);
+  } finally {
+    URL.revokeObjectURL(adresse);
+    if (pour === formulaireDeSemaine) $('validerSemaine').disabled = false;
+  }
 });
 
 $('formulaireSemaine').addEventListener('submit', (évènement) => {
   évènement.preventDefault();
   const titre = $('sTitre').value.trim();
+  const ids = recettesDesJours(composée);
+  const mienne = sansOrigine($('sLicence').value);
+  const source = $('sSource').value.trim();
   const s = {
     id: semaineÉditée?.id ?? identifiantPour(titre, semaines, 'semaine'),
     titre,
     detail: $('sDétail').value.trim(),
-    recettes: [...choisies],
+    // Rien de composé : une semaine d'avant garde ses recettes, et « Bientôt ».
+    recettes: ids.length === 0 ? [...(semaineÉditée?.recettes ?? [])] : ids,
+    jours: ids.length === 0 ? null : composée.map((j) => ({ ...j })),
+    photo: null,
     affichee: $('sAffichée').checked,
   };
   const erreur = titre === '' ? 'Il manque le titre.'
@@ -2780,8 +3529,16 @@ $('formulaireSemaine').addEventListener('submit', (évènement) => {
     : s.detail === '' ? 'Il manque le détail.'
     : s.recettes.length === 0 ? 'Choisissez au moins une recette.'
     : s.recettes.some((id) => recetteParId(id) === null) ? 'Une recette choisie n’existe plus : enlevez-la.'
+    : photoDeLaSemaine === null ? 'Choisissez la photo de la carte.'
+    : !mienne && !adresseWeb(source) ? 'Indiquez la page d’origine de la photo (https://…).'
     : null;
   if (erreur !== null) { $('erreurSemaine').textContent = erreur; return; }
+  let fichier = photoDeLaSemaine.fichier;
+  if (fichier === null) {
+    fichier = `${DOSSIER_PHOTOS}/semaine-${s.id}-${photoDeLaSemaine.marque}.jpg`;
+    photosNeuves.set(fichier, { octets: photoDeLaSemaine.octets, adresse: photoDeLaSemaine.adresse });
+  }
+  s.photo = { fichier, auteur: null, licence: $('sLicence').value, source: mienne ? null : source };
   if (semaineÉditée === null) semaines.push(s); else semaines[semaines.indexOf(semaineÉditée)] = s;
   finirLaSemaine();
   marquerSemaines(true);
