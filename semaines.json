@@ -8,15 +8,73 @@
       "recettes": [
         "soupe-potiron"
       ],
-      "affichee": true
+      "affichee": true,
+      "photo": null,
+      "jours": null
     },
     {
       "id": "legumes",
       "titre": "Semaine aux légumes",
       "detail": "Sans viande, de la soupe au dessert",
       "recettes": [
-        "ratatouille"
+        "le-veggitaly",
+        "salade-lentilles",
+        "soupe-a-l-oignon",
+        "champignons-travailles-jaune-d-oeuf-confit-et-noisettes-torr",
+        "burger-vegetarien",
+        "soupe-potiron",
+        "gnocchi-alla-sorrentina",
+        "le-bobun",
+        "tourte-celeri-butternut-et-truffe",
+        "burger-veggie",
+        "strudel-des-legumes",
+        "tartare-de-courgettes",
+        "la-vege",
+        "demi-potimarron-farci-au-risotto-de-ble-vert-fume-copeaux-de"
       ],
+      "jours": [
+        {
+          "petit-dejeuner": null,
+          "dejeuner": "le-veggitaly",
+          "diner": "salade-lentilles"
+        },
+        {
+          "petit-dejeuner": null,
+          "dejeuner": "soupe-a-l-oignon",
+          "diner": "champignons-travailles-jaune-d-oeuf-confit-et-noisettes-torr"
+        },
+        {
+          "petit-dejeuner": null,
+          "dejeuner": "burger-vegetarien",
+          "diner": "soupe-potiron"
+        },
+        {
+          "petit-dejeuner": null,
+          "dejeuner": "gnocchi-alla-sorrentina",
+          "diner": "le-bobun"
+        },
+        {
+          "petit-dejeuner": null,
+          "dejeuner": "tourte-celeri-butternut-et-truffe",
+          "diner": "burger-veggie"
+        },
+        {
+          "petit-dejeuner": null,
+          "dejeuner": "strudel-des-legumes",
+          "diner": "tartare-de-courgettes"
+        },
+        {
+          "petit-dejeuner": null,
+          "dejeuner": "la-vege",
+          "diner": "demi-potimarron-farci-au-risotto-de-ble-vert-fume-copeaux-de"
+        }
+      ],
+      "photo": {
+        "fichier": "photos/semaine-legumes-ce38a34e.jpg",
+        "auteur": null,
+        "licence": "Photo ShopNeat",
+        "source": null
+      },
       "affichee": true
     },
     {
@@ -26,7 +84,9 @@
       "recettes": [
         "salade-lentilles"
       ],
-      "affichee": true
+      "affichee": true,
+      "photo": null,
+      "jours": null
     }
   ]
 }
